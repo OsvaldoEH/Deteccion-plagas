@@ -1,0 +1,10 @@
+train: images/train
+val: images/val
+test: images/test
+names:
+- fall-armyworm-egg
+- fall-armyworm-frass
+- fall-armyworm-larva
+- fall-armyworm-larval-damage
+- healthy-maize
+- maize-streak-disease

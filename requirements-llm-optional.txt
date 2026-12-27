@@ -1,0 +1,2 @@
+# Opcional: no es necesario para el RAG basado en fragmentos y plantillas.
+llama-cpp-python>=0.3,<1

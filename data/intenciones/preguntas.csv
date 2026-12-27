@@ -1,0 +1,28 @@
+pregunta,intencion,plaga
+¿Qué es el gusano cogollero?,informacion_plaga,gusano_cogollero
+¿Qué características tiene el pulgón?,informacion_plaga,pulgon
+¿Cómo identifico el barrenador del tallo?,informacion_plaga,barrenador
+¿Qué daños causa el gusano cogollero?,danos_plaga,gusano_cogollero
+¿Qué daños causan los pulgones?,danos_plaga,pulgon
+¿Qué daño produce el barrenador?,danos_plaga,barrenador
+¿Cómo prevengo los pulgones en el maíz?,prevencion,pulgon
+¿Cómo puedo prevenir el gusano cogollero?,prevencion,gusano_cogollero
+¿Cómo evito el barrenador del tallo?,prevencion,barrenador
+¿Qué manejo se recomienda para el gusano cogollero?,control_manejo,gusano_cogollero
+¿Cómo manejo una infestación de pulgones?,control_manejo,pulgon
+¿Qué medidas de control existen para el barrenador?,control_manejo,barrenador
+¿Cuántos gusanos detectaste?,consulta_resultados,
+¿Cuántas plagas aparecen en la imagen?,consulta_resultados,
+¿Cuál es el conteo actual?,consulta_resultados,
+¿Qué confianza tiene la detección?,detalle_deteccion,
+¿Dónde está la plaga detectada?,detalle_deteccion,
+¿Puedes mostrar el resultado actual?,detalle_deteccion,
+¿Cuáles son las fuentes de la respuesta?,fuentes,
+¿De dónde obtuviste la información?,fuentes,
+¿Qué documentos consultaste?,fuentes,
+Hola,saludo,
+Buenos días,saludo,
+Gracias,saludo,
+¿Cuál es la capital de México?,no_reconocida,
+¿Puedes reproducir música?,no_reconocida,
+¿Qué temperatura hará mañana?,no_reconocida,

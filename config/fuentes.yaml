@@ -1,0 +1,16 @@
+fuentes:
+  senasica:
+    dominios:
+      - gob.mx
+      - osiap.senasica.gob.mx
+  cabi:
+    dominios:
+      - cabi.org
+      - plantwise.org
+  eppo:
+    dominios:
+      - gd.eppo.int
+      - eppo.int
+
+# Agregar aquí URLs oficiales concretas antes de ejecutar una actualización.
+urls: []
