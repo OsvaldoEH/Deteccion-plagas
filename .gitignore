@@ -14,6 +14,9 @@ models/llm/
 models/whisper/
 database/*.sqlite3
 resultados/*
+dataset/*
+repartir_barrenador.py
+importar_barrenador.py
 *.pt
 *.onnx
 *.gguf
