@@ -1,72 +1,111 @@
-"""Valida el dataset en formato YOLO. Uso: python -m src.vision.validar_dataset"""
+"""Valida un dataset YOLO para las tres clases del proyecto.
+
+Uso: ``python -m src.vision.validar_dataset``.
+"""
+
 from collections import Counter
+from math import isfinite
 from pathlib import Path
 
 from PIL import Image
-import yaml
 
 from config.settings import CLASES, DATASET
+from src.vision.catalogo_dataset import leer_nombres_yaml
+
 
 EXTENSIONES = {".jpg", ".jpeg", ".png", ".bmp"}
+SUBCONJUNTOS = ("train", "val", "test")
 
 
-def _clases_del_dataset() -> dict[int, str]:
-    """Lee las clases del YAML y conserva un respaldo para pruebas aisladas."""
-
+def _validar_catalogo(errores: list[str]) -> None:
     ruta = Path(DATASET) / "data.yaml"
+    if not ruta.is_file():
+        errores.append(f"No existe la configuración del dataset: {ruta}")
+        return
     try:
-        datos = yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}
-        nombres = datos.get("names")
-        if isinstance(nombres, dict):
-            return {int(indice): str(nombre) for indice, nombre in nombres.items()}
-        if isinstance(nombres, list):
-            return {indice: str(nombre) for indice, nombre in enumerate(nombres)}
-    except (OSError, TypeError, ValueError, yaml.YAMLError):
-        pass
-    return dict(CLASES)
+        nombres = leer_nombres_yaml(ruta)
+    except (OSError, UnicodeError, ValueError) as exc:
+        errores.append(f"No se pudo leer {ruta}: {exc}")
+        return
+    esperado = {indice: nombre for indice, nombre in CLASES.items()}
+    if nombres != esperado:
+        errores.append(
+            f"Clases de data.yaml incompatibles. Esperadas={esperado}; encontradas={nombres}"
+        )
+
+
+def _validar_linea(linea: str, ruta: Path, numero: int, errores: list[str], conteo: Counter) -> None:
+    partes = linea.split()
+    if len(partes) != 5:
+        errores.append(f"Anotación inválida: {ruta}, línea {numero} (se esperan 5 valores)")
+        return
+    try:
+        clase = int(partes[0])
+        x, y, ancho, alto = (float(valor) for valor in partes[1:])
+    except ValueError:
+        errores.append(f"Anotación inválida: {ruta}, línea {numero} (valores no numéricos)")
+        return
+    if clase not in CLASES:
+        errores.append(f"ID de clase fuera del catálogo 0..2: {ruta}, línea {numero}")
+        return
+    if not all(isfinite(valor) for valor in (x, y, ancho, alto)):
+        errores.append(f"Valores no finitos: {ruta}, línea {numero}")
+        return
+    if not (0 <= x <= 1 and 0 <= y <= 1 and 0 < ancho <= 1 and 0 < alto <= 1):
+        errores.append(f"Coordenadas normalizadas inválidas: {ruta}, línea {numero}")
+        return
+    tolerancia = 1e-6
+    if (
+        x - ancho / 2 < -tolerancia
+        or x + ancho / 2 > 1 + tolerancia
+        or y - alto / 2 < -tolerancia
+        or y + alto / 2 > 1 + tolerancia
+    ):
+        errores.append(f"Caja fuera de la imagen: {ruta}, línea {numero}")
+        return
+    conteo[CLASES[clase]] += 1
 
 
 def validar():
-    errores, conteo = [], Counter()
-    clases = _clases_del_dataset()
-    for parte in ("train", "val", "test"):
-        dir_img, dir_lab = DATASET / "images" / parte, DATASET / "labels" / parte
+    errores: list[str] = []
+    conteo = Counter()
+    _validar_catalogo(errores)
+    for parte in SUBCONJUNTOS:
+        dir_img = DATASET / "images" / parte
+        dir_lab = DATASET / "labels" / parte
+        if not dir_img.is_dir():
+            errores.append(f"No existe la carpeta de imágenes: {dir_img}")
+        if not dir_lab.is_dir():
+            errores.append(f"No existe la carpeta de etiquetas: {dir_lab}")
         imagenes = [p for p in dir_img.glob("*") if p.suffix.lower() in EXTENSIONES]
         if not imagenes:
             errores.append(f"Sin imágenes en {dir_img}")
         nombres = {p.stem for p in imagenes}
-        for huerfana in dir_lab.glob("*.txt"):
-            if huerfana.stem not in nombres:
-                errores.append(f"Etiqueta sin imagen: {huerfana}")
-        for img in imagenes:
+        if dir_lab.is_dir():
+            for huerfana in dir_lab.glob("*.txt"):
+                if huerfana.stem not in nombres:
+                    errores.append(f"Etiqueta sin imagen: {huerfana}")
+        for imagen in imagenes:
             try:
-                with Image.open(img) as im:
-                    im.verify()
-            except Exception:
-                errores.append(f"Imagen ilegible: {img}")
-            etiqueta = dir_lab / f"{img.stem}.txt"
-            if not etiqueta.exists():
+                with Image.open(imagen) as archivo:
+                    archivo.verify()
+            except Exception as exc:
+                errores.append(f"Imagen ilegible: {imagen} ({exc})")
+            etiqueta = dir_lab / f"{imagen.stem}.txt"
+            if not etiqueta.is_file():
                 errores.append(f"Falta la etiqueta: {etiqueta}")
                 continue
-            for n, linea in enumerate(etiqueta.read_text(encoding="utf-8").splitlines(), 1):
-                if not linea.strip():
-                    continue
-                try:
-                    clase, *coords = linea.split()
-                    clase = int(clase)
-                    x, y, ancho, alto = map(float, coords)
-                    assert clase in clases
-                    assert 0 <= x <= 1 and 0 <= y <= 1 and 0 < ancho <= 1 and 0 < alto <= 1
-                    tolerancia = 1e-6
-                    assert x - ancho / 2 >= -tolerancia and x + ancho / 2 <= 1 + tolerancia
-                    assert y - alto / 2 >= -tolerancia and y + alto / 2 <= 1 + tolerancia
-                except (ValueError, AssertionError):
-                    errores.append(f"Caja fuera de la imagen o anotación inválida: {etiqueta}, línea {n}")
-                else:
-                    conteo[clases[clase]] += 1
-    for nombre in clases.values():
+            try:
+                lineas = etiqueta.read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeError) as exc:
+                errores.append(f"No se pudo leer la etiqueta {etiqueta}: {exc}")
+                continue
+            for numero, linea in enumerate(lineas, 1):
+                if linea.strip():
+                    _validar_linea(linea, etiqueta, numero, errores, conteo)
+    for nombre in CLASES.values():
         if not conteo[nombre]:
-            print(f"AVISO: no hay ejemplos de la clase {nombre}")
+            errores.append(f"No hay ejemplos válidos de la clase {nombre}")
     return errores, conteo
 
 

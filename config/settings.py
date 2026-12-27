@@ -7,7 +7,6 @@ MODELO_YOLO = RAIZ / "models" / "yolo" / "best.pt"
 MODELO_BASE_YOLO = "yolo26n.pt"
 DATA = RAIZ / "data"
 MODELO_INTENCIONES = DATA / "modelos" / "intenciones.joblib"
-DATABASE = DATA / "historial.sqlite3"
 RESULTADOS = RAIZ / "resultados"
 CORPUS = DATA / "documentos_propios"
 INDICE_VECTORIAL = DATA / "indice_vectorial"
@@ -21,6 +20,7 @@ CLASES = {
     3: "gusano_dano",
     4: "maiz_sano",
     5: "maiz_rayado",
+    6: "barrenador",
 }
 NOMBRES_CLASES = {
     "gusano_huevo": "Huevo de gusano cogollero",
@@ -29,8 +29,8 @@ NOMBRES_CLASES = {
     "gusano_dano": "Daño causado por larva",
     "maiz_sano": "Maíz sano",
     "maiz_rayado": "Maíz con enfermedad de rayado",
+    "barrenador": "Barrenador del tallo",
 }
-GRUPOS = {"Gusano cogollero": [0, 1, 2, 3], "Maíz": [4, 5]}
 
 
 def preparar_directorios() -> None:
@@ -44,6 +44,5 @@ def preparar_directorios() -> None:
         CORPUS,
         INDICE_VECTORIAL,
         TEMP_AUDIO,
-        DATABASE.parent,
     ):
         carpeta.mkdir(parents=True, exist_ok=True)

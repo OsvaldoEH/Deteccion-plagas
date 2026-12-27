@@ -1,10 +1,13 @@
+path: ./dataset
 train: images/train
 val: images/val
 test: images/test
+
 names:
-- fall-armyworm-egg
-- fall-armyworm-frass
-- fall-armyworm-larva
-- fall-armyworm-larval-damage
-- healthy-maize
-- maize-streak-disease
+  0: gusano_huevo
+  1: gusano_excremento
+  2: gusano_larva
+  3: gusano_dano
+  4: maiz_sano
+  5: maiz_rayado
+  6: barrenador

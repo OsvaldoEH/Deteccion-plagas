@@ -1,4 +1,4 @@
-"""Estado efímero de la detección actual; el historial vive en SQLite."""
+"""Estado efímero de la detección actual."""
 
 from src.integracion.esquemas import ResultadoAnalisis
 

@@ -2,18 +2,19 @@
 
 Aplicación de escritorio para detectar insectos visibles en fotografías y
 fotogramas de cámara, dibujar sus *bounding boxes*, mostrar la confianza,
-contar ejemplares por clase y conservar un historial local en SQLite.
+contar ejemplares por clase y mostrar el resultado de la sesión actual.
 
 Las clases del modelo son exactamente:
 
 | ID | Clase |
 |---:|---|
-| 0 | fall-armyworm-egg |
-| 1 | fall-armyworm-frass |
-| 2 | fall-armyworm-larva |
-| 3 | fall-armyworm-larval-damage |
-| 4 | healthy-maize |
-| 5 | maize-streak-disease |
+| 0 | Huevo de gusano cogollero |
+| 1 | Excremento de gusano cogollero |
+| 2 | Larva de gusano cogollero |
+| 3 | Daño causado por larva |
+| 4 | Maíz sano |
+| 5 | Enfermedad de rayado |
+| 6 | Barrenador del tallo |
 
 El sistema no infiere una plaga a partir de daños de las hojas. Si el modelo
 no encuentra objetos sobre el umbral configurado, informa que no se
@@ -24,10 +25,9 @@ entrenados.
 ## Estado verificable
 
 La implementación incluye inferencia CPU, entrenamiento con validación previa,
-evaluación sobre `test`, interfaz PySide6, SQLite, historial, estadísticas y
-pruebas de contratos. El dataset actual fue importado con imágenes y etiquetas
-de las seis clases. Las métricas finales permanecen pendientes hasta entrenar
-el nuevo modelo de seis clases.
+evaluación sobre `test`, interfaz PySide6 y pruebas de contratos. El modelo
+trabaja con seis categorías del dataset de
+gusano cogollero más la clase 6 de barrenador del tallo.
 
 ## Arquitectura
 
@@ -37,10 +37,10 @@ El flujo es:
 imagen/cámara -> validación -> YOLO preentrenado -> cajas/clases/confianza
                                       |                  |
                                       v                  v
-                              imagen anotada       SQLite/historial
+                              imagen anotada       estado en memoria
                                       |
                                       v
-                             PySide6 + estadísticas
+                                  PySide6
 ```
 
 YOLO se usa mediante *fine-tuning*: no se construye una red desde cero.
@@ -64,9 +64,7 @@ dataset/
 └── data.yaml
 models/yolo/best.pt
 resultados/
-database/historial.sqlite3
 src/
-├── base_datos.py
 ├── aplicacion/
 ├── integracion/
 └── vision/
@@ -76,8 +74,6 @@ src/
     └── validar_dataset.py
 interfaz/
 ├── pantalla_deteccion.py
-├── pantalla_historial.py
-└── pantalla_estadisticas.py
 scripts/
 ├── entrenar_yolo.py
 └── evaluar_yolo.py
@@ -127,8 +123,10 @@ class_id x_center y_center width height
 
 La división recomendada es 70 % entrenamiento, 15 % validación y 15 % prueba.
 Se deben separar plantas, parcelas o secuencias para no colocar duplicados o
-fotogramas casi idénticos en conjuntos distintos. Confirma manualmente que
-las categorías del origen corresponden a las seis clases anteriores.
+fotogramas casi idénticos en conjuntos distintos. Las seis categorías
+externas se mapean explícitamente a los IDs 0–5; Stem Borer se agrega como ID
+6. La clase de daño se conserva como categoría visual independiente y no debe
+interpretarse como identificación de un insecto por daño solamente.
 
 Valida antes de entrenar:
 
@@ -137,8 +135,24 @@ python -m src.vision.validar_dataset
 ```
 
 El validador comprueba carpetas, imágenes legibles, pares imagen-etiqueta,
-formato, IDs 0..5, coordenadas normalizadas, cajas dentro de la imagen y
+formato, IDs 0..6, coordenadas normalizadas, cajas dentro de la imagen y
 conteo por clase. Un error detiene el entrenamiento; no se generan etiquetas.
+
+### Importadores
+
+Los importadores escriben el mismo catálogo de tres clases y no reutilizan
+IDs del dataset externo:
+
+```powershell
+python importar_dataset.py "ruta/al/dataset/fall_armyworm" fa
+python importar_barrenador.py "ruta/al/dataset/stem_borer"
+python -m src.vision.validar_dataset
+```
+
+`importar_dataset.py` asigna explícitamente las seis categorías de
+Fall-Armyworm a los IDs 0–5. `importar_barrenador.py` exige que el `data.yaml`
+de origen nombre explícitamente `stem borer` o `barrenador` y lo asigna a la
+clase 6. No se deben reutilizar IDs del dataset externo para Stem Borer.
 
 ## Entrenamiento CPU
 
@@ -183,21 +197,10 @@ python main.py
 ```
 
 La interfaz no entrena al abrirse. En **Detección** puedes seleccionar una
-imagen, ajustar confianza e IoU, abrir la cámara y guardar la imagen anotada.
-Los análisis de archivos se guardan automáticamente en `resultados/` y en
-`database/historial.sqlite3`, incluso si no hay detecciones. La cámara no
-guarda cada fotograma. **Historial** permite consultar y eliminar análisis;
-**Estadísticas** muestra total de imágenes, objetos y una gráfica por clase.
-
-## SQLite
-
-`src/base_datos.py` crea dos tablas relacionadas:
-
-- `analisis`: fecha/hora, rutas original y procesada, total de objetos.
-- `detecciones`: clase, confianza y coordenadas de cada caja.
-
-Las inserciones, consultas y eliminaciones usan consultas parametrizadas y
-claves foráneas. El repositorio acepta una ruta alternativa para pruebas.
+imagen, ajustar confianza e IoU, abrir la cámara y guardar manualmente la
+imagen anotada. Los resultados se mantienen solo en memoria durante la
+sesión; no se crea ni se guarda un historial en base de datos. La cámara no
+guarda cada fotograma.
 
 ## Pruebas y limitaciones
 
@@ -213,7 +216,7 @@ verificó sintaxis y lógica sin ejecutar una inferencia real. Además, el
 dataset está vacío. Antes de declarar el detector como terminado se necesita:
 
 1. Incorporar imágenes de campo etiquetadas por una fuente/licencia válida.
-2. Revisar visualmente las seis clases y evitar fuga entre particiones.
+2. Revisar visualmente las siete clases y evitar fuga entre particiones.
 3. Entrenar y registrar el modelo con `test` reservado.
 4. Evaluar también fotografías externas al dataset.
 5. Calibrar el umbral de confianza y probar tamaños de insecto pequeños.

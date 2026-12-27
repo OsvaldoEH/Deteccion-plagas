@@ -141,11 +141,6 @@ class PantallaDeteccion(QWidget):
 
     def _deteccion_terminada(self, resultado):
         self.caso.estado.actualizar(resultado)
-        if isinstance(self._entrada_actual, (str, Path)) and Path(self._entrada_actual).is_file():
-            try:
-                self.caso.guardar_en_historial(resultado)
-            except Exception as exc:
-                self.resumen.setText(f"{formatear_conteos(resultado.conteos)}\nAviso: no se guardó el historial ({exc})")
         self._ultimo_resultado = resultado
         self.guardar.setEnabled(resultado.imagen_anotada is not None)
         self._mostrar_resultado(resultado)

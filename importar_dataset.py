@@ -1,122 +1,132 @@
-"""Uso: python importar_dataset.py "ruta_del_dataset_descomprimido" prefijo"""
+"""Importa únicamente clases del catálogo del detector.
+
+Uso:
+    python importar_dataset.py "ruta_del_dataset_descomprimido" prefijo
+
+El dataset de origen debe tener ``train/valid/test`` con ``images`` y
+``labels`` y un ``data.yaml`` con las seis categorías de Fall-Armyworm. Se
+conservan con IDs 0..5; Stem Borer se importa aparte como ID 6.
+"""
+
+from __future__ import annotations
+
 import random
 import shutil
 import sys
 from collections import Counter
 from pathlib import Path
 
-import yaml
-
-# Orden de clases usado por YOLO. Debe coincidir con los IDs del data.yaml.
-CLASES = [
-    "fall-armyworm-egg",
-    "fall-armyworm-frass",
-    "fall-armyworm-larva",
-    "fall-armyworm-larval-damage",
-    "healthy-maize",
-    "maize-streak-disease",
-]
-MAPA = {nombre: indice for indice, nombre in enumerate(CLASES)}
-FONDO = 0.10  # imágenes sin plaga que se conservan, respecto a las que sí tienen
-PARTES = {"train": "train", "valid": "val", "test": "test"}
-
-if len(sys.argv) != 3:
-    sys.exit(__doc__)
-origen, prefijo = Path(sys.argv[1]), sys.argv[2]
-prefijo = prefijo.rstrip("\\/_")
-if not prefijo:
-    sys.exit("El prefijo no puede estar vacío")
-destino = Path(__file__).resolve().parent / "dataset"
-nombres = yaml.safe_load((origen / "data.yaml").read_text(encoding="utf-8"))["names"]
-random.seed(42)
-
-
-def nombre_origen(indice: int) -> str:
-    """Obtiene el nombre de clase de YAML aunque venga como lista o diccionario."""
-
-    if isinstance(nombres, dict):
-        return str(nombres.get(indice, nombres.get(str(indice), "")))
-    return str(nombres[indice])
-
-
-def normalizar_caja(valores: list[float]) -> list[float] | None:
-    """Convierte una caja o polígono a YOLO y la recorta a [0, 1]."""
-
-    if len(valores) > 4:
-        if len(valores) % 2:
-            return None
-        xs, ys = valores[0::2], valores[1::2]
-        valores = [
-            (min(xs) + max(xs)) / 2,
-            (min(ys) + max(ys)) / 2,
-            max(xs) - min(xs),
-            max(ys) - min(ys),
-        ]
-    if len(valores) != 4:
-        return None
-    x, y, ancho, alto = valores
-    x1, y1 = max(0.0, x - ancho / 2), max(0.0, y - alto / 2)
-    x2, y2 = min(1.0, x + ancho / 2), min(1.0, y + alto / 2)
-    if x2 <= x1 or y2 <= y1:
-        return None
-    return [(x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1]
-
-for parte in PARTES.values():
-    for carpeta in (destino / "images" / parte, destino / "labels" / parte):
-        carpeta.mkdir(parents=True, exist_ok=True)
-        for anterior in carpeta.glob(f"{prefijo}_*"):
-            if anterior.is_file():
-                anterior.unlink()
-
-for parte, salida in PARTES.items():
-    con, sin = [], []
-    for img in sorted((origen / parte / "images").glob("*")):
-        etiqueta = origen / parte / "labels" / f"{img.stem}.txt"
-        if not etiqueta.exists():
-            continue
-        cajas = []
-        tiene_objetos = False
-        for linea in etiqueta.read_text(encoding="utf-8").splitlines():
-            if not linea.strip():
-                continue
-            clase, *v = linea.split()
-            tiene_objetos = True
-            nombre = nombre_origen(int(clase))
-            if nombre not in MAPA:
-                continue
-            v = normalizar_caja([float(n) for n in v])
-            if v is not None:
-                cajas.append(f"{MAPA[nombre]} " + " ".join(f"{n:.8f}" for n in v))
-        # Una imagen con clases no seleccionadas no debe convertirse en fondo:
-        # podría enseñar al modelo que un objeto real es una imagen negativa.
-        if cajas:
-            con.append((img, cajas))
-        elif not tiene_objetos:
-            sin.append((img, cajas))
-    elegidas = con + random.sample(sin, min(len(sin), int(len(con) * FONDO)))
-    for img, cajas in elegidas:
-        dir_img, dir_lab = destino / "images" / salida, destino / "labels" / salida
-        dir_img.mkdir(parents=True, exist_ok=True)
-        dir_lab.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(img, dir_img / f"{prefijo}_{img.name}")
-        (dir_lab / f"{prefijo}_{img.stem}.txt").write_text("\n".join(cajas), encoding="utf-8")
-    conteo = Counter()
-    for _, cajas in con:
-        for caja in cajas:
-            conteo[int(caja.split()[0])] += 1
-    print(
-        f"{salida}: {len(con)} con objetos, "
-        f"{len(elegidas) - len(con)} de fondo, clases={dict(sorted(conteo.items()))}"
-    )
-
-data_yaml = {
-    "train": "images/train",
-    "val": "images/val",
-    "test": "images/test",
-    "names": CLASES,
-}
-(destino / "data.yaml").write_text(
-    yaml.safe_dump(data_yaml, sort_keys=False, allow_unicode=True),
-    encoding="utf-8",
+from src.vision.catalogo_dataset import (
+    CLASES_PROYECTO,
+    MAPEO_ORIGEN,
+    escribir_data_yaml,
+    leer_nombres_yaml,
+    normalizar_caja,
+    normalizar_nombre,
 )
-print(f"Configuración YOLO escrita en: {destino / 'data.yaml'}")
+
+
+FONDO = 0.10
+PARTES = {"train": "train", "valid": "val", "test": "test"}
+EXTENSIONES = {".jpg", ".jpeg", ".png", ".bmp"}
+
+
+def importar(origen: str | Path, prefijo: str, destino: str | Path | None = None) -> dict[str, dict[int, int]]:
+    origen = Path(origen)
+    destino = Path(destino) if destino else Path(__file__).resolve().parent / "dataset"
+    prefijo = prefijo.rstrip("\\/_")
+    if not prefijo:
+        raise ValueError("El prefijo no puede estar vacío")
+    if not (origen / "data.yaml").is_file():
+        raise FileNotFoundError(f"No se encontró data.yaml dentro de {origen}")
+
+    nombres = leer_nombres_yaml(origen / "data.yaml")
+    if not nombres:
+        raise ValueError(f"No se pudieron leer las clases de {origen / 'data.yaml'}")
+    mapa_origen = {normalizar_nombre(nombre): clase for nombre, clase in MAPEO_ORIGEN.items()}
+    clases_reconocidas = {
+        indice: mapa_origen[normalizar_nombre(nombre)]
+        for indice, nombre in nombres.items()
+        if normalizar_nombre(nombre) in mapa_origen
+    }
+    excluidas = {indice: nombre for indice, nombre in nombres.items() if indice not in clases_reconocidas}
+    if not clases_reconocidas:
+        raise ValueError(
+            "El dataset no contiene una clase reconocida. Clases encontradas: "
+            + ", ".join(f"{indice}={nombre}" for indice, nombre in nombres.items())
+        )
+    if excluidas:
+        print("Clases excluidas por no pertenecer al catálogo:", excluidas)
+
+    random.seed(42)
+    resumen: dict[str, dict[int, int]] = {}
+    for parte, salida in PARTES.items():
+        for carpeta in (destino / "images" / salida, destino / "labels" / salida):
+            carpeta.mkdir(parents=True, exist_ok=True)
+            for anterior in carpeta.glob(f"{prefijo}_*"):
+                if anterior.is_file():
+                    anterior.unlink()
+
+        con, sin = [], []
+        origen_images = origen / parte / "images"
+        origen_labels = origen / parte / "labels"
+        for imagen in sorted(origen_images.glob("*")):
+            if imagen.suffix.lower() not in EXTENSIONES:
+                continue
+            etiqueta = origen_labels / f"{imagen.stem}.txt"
+            if not etiqueta.is_file():
+                continue
+            cajas = []
+            tiene_objetos = False
+            for linea in etiqueta.read_text(encoding="utf-8").splitlines():
+                if not linea.strip():
+                    continue
+                partes_linea = linea.split()
+                if len(partes_linea) < 2:
+                    continue
+                try:
+                    clase_origen = int(partes_linea[0])
+                    valores = [float(valor) for valor in partes_linea[1:]]
+                except ValueError:
+                    continue
+                tiene_objetos = True
+                if clase_origen not in clases_reconocidas:
+                    continue
+                caja = normalizar_caja(valores)
+                if caja is not None:
+                    clase_destino = clases_reconocidas[clase_origen]
+                    cajas.append(f"{clase_destino} " + " ".join(f"{valor:.8f}" for valor in caja))
+            if cajas:
+                con.append((imagen, cajas))
+            elif not tiene_objetos:
+                sin.append((imagen, cajas))
+
+        elegidas = con + random.sample(sin, min(len(sin), int(len(con) * FONDO)))
+        conteo = Counter()
+        for imagen, cajas in elegidas:
+            dir_img = destino / "images" / salida
+            dir_lab = destino / "labels" / salida
+            shutil.copy2(imagen, dir_img / f"{prefijo}_{imagen.name}")
+            (dir_lab / f"{prefijo}_{imagen.stem}.txt").write_text("\n".join(cajas), encoding="utf-8")
+            for caja in cajas:
+                conteo[int(caja.split()[0])] += 1
+        resumen[salida] = dict(sorted(conteo.items()))
+        print(f"{salida}: {len(con)} con objetos, {len(elegidas) - len(con)} de fondo, clases={dict(sorted(conteo.items()))}")
+
+    escribir_data_yaml(destino / "data.yaml")
+    print(f"Configuración YOLO escrita en: {destino / 'data.yaml'}")
+    print("Catálogo del proyecto:", CLASES_PROYECTO)
+    return resumen
+
+
+def main(argv: list[str] | None = None) -> int:
+    argumentos = argv if argv is not None else sys.argv[1:]
+    if len(argumentos) != 2:
+        print(__doc__)
+        return 2
+    importar(argumentos[0], argumentos[1])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
