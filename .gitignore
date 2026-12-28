@@ -14,7 +14,8 @@ models/llm/
 models/whisper/
 database/*.sqlite3
 resultados/*
-dataset/*
+dataset/images/
+dataset/labels/
 *.pt
 *.onnx
 *.gguf
