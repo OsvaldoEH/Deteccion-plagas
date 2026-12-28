@@ -1,4 +1,4 @@
-"""Valida un dataset YOLO para las tres clases del proyecto.
+"""Valida un dataset YOLO para las siete clases del proyecto.
 
 Uso: ``python -m src.vision.validar_dataset``.
 """
@@ -46,7 +46,9 @@ def _validar_linea(linea: str, ruta: Path, numero: int, errores: list[str], cont
         errores.append(f"Anotación inválida: {ruta}, línea {numero} (valores no numéricos)")
         return
     if clase not in CLASES:
-        errores.append(f"ID de clase fuera del catálogo 0..2: {ruta}, línea {numero}")
+        errores.append(
+            f"ID de clase fuera del catálogo 0..{max(CLASES)}: {ruta}, línea {numero}"
+        )
         return
     if not all(isfinite(valor) for valor in (x, y, ancho, alto)):
         errores.append(f"Valores no finitos: {ruta}, línea {numero}")

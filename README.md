@@ -75,6 +75,9 @@ src/
 interfaz/
 ├── pantalla_deteccion.py
 scripts/
+├── importar_dataset.py
+├── importar_barrenador.py
+├── repartir_barrenador.py
 ├── entrenar_yolo.py
 └── evaluar_yolo.py
 tests/
@@ -140,17 +143,17 @@ conteo por clase. Un error detiene el entrenamiento; no se generan etiquetas.
 
 ### Importadores
 
-Los importadores escriben el mismo catálogo de tres clases y no reutilizan
+Los importadores escriben el mismo catálogo completo de siete clases y no reutilizan
 IDs del dataset externo:
 
 ```powershell
-python importar_dataset.py "ruta/al/dataset/fall_armyworm" fa
-python importar_barrenador.py "ruta/al/dataset/stem_borer"
+python -m scripts.importar_dataset "ruta/al/dataset/fall_armyworm" fa
+python -m scripts.importar_barrenador "ruta/al/dataset/stem_borer"
 python -m src.vision.validar_dataset
 ```
 
-`importar_dataset.py` asigna explícitamente las seis categorías de
-Fall-Armyworm a los IDs 0–5. `importar_barrenador.py` exige que el `data.yaml`
+`scripts/importar_dataset.py` asigna explícitamente las seis categorías de
+Fall-Armyworm a los IDs 0–5. `scripts/importar_barrenador.py` exige que el `data.yaml`
 de origen nombre explícitamente `stem borer` o `barrenador` y lo asigna a la
 clase 6. No se deben reutilizar IDs del dataset externo para Stem Borer.
 

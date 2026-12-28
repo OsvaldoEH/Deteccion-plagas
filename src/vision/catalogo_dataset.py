@@ -7,16 +7,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-
-CLASES_PROYECTO = {
-    0: "gusano_huevo",
-    1: "gusano_excremento",
-    2: "gusano_larva",
-    3: "gusano_dano",
-    4: "maiz_sano",
-    5: "maiz_rayado",
-    6: "barrenador",
-}
+from config.settings import CLASES
 
 # El origen fall-armyworm ya identifica explícitamente las seis categorías.
 MAPEO_ORIGEN = {
@@ -83,19 +74,16 @@ def escribir_data_yaml(ruta: str | Path) -> Path:
 
     destino = Path(ruta)
     destino.parent.mkdir(parents=True, exist_ok=True)
+    nombres = "\n".join(
+        f"  {indice}: {nombre}" for indice, nombre in CLASES.items()
+    )
     texto = (
         "path: ./dataset\n"
         "train: images/train\n"
         "val: images/val\n"
         "test: images/test\n\n"
         "names:\n"
-        "  0: gusano_huevo\n"
-        "  1: gusano_excremento\n"
-        "  2: gusano_larva\n"
-        "  3: gusano_dano\n"
-        "  4: maiz_sano\n"
-        "  5: maiz_rayado\n"
-        "  6: barrenador\n"
+        f"{nombres}\n"
     )
     destino.write_text(texto, encoding="utf-8")
     return destino
