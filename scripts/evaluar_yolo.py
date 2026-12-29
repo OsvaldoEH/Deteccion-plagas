@@ -4,7 +4,7 @@ import argparse
 import json
 
 from config.settings import MODELO_YOLO
-from src.vision.evaluar import evaluar
+from src.rna.evaluar import evaluar
 
 
 def main() -> int:

@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from config.settings import CORPUS
-from src.fuentes.cliente_http import descargar_texto
+from src.pln.fuentes.cliente_http import descargar_texto
 
 
 def urls_configuradas() -> list[str]:

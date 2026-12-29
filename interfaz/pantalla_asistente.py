@@ -2,6 +2,7 @@
 
 from html import escape
 
+from PySide6.QtCore import QThread, Qt, Signal
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -17,7 +18,24 @@ from PySide6.QtWidgets import (
 
 from src.aplicacion.caso_asistente import CasoAsistente
 from src.aplicacion.estado_actual import EstadoActual
-from src.voz.texto_a_voz import hablar
+from src.pln.voz.texto_a_voz import detener, hablar
+
+
+class Tarea(QThread):
+    """Ejecuta un trabajo lento fuera del hilo de la interfaz."""
+
+    lista = Signal(object)
+    fallo = Signal(str)
+
+    def __init__(self, funcion, parent=None):
+        super().__init__(parent)
+        self.funcion = funcion
+
+    def run(self):
+        try:
+            self.lista.emit(self.funcion())
+        except Exception as exc:
+            self.fallo.emit(str(exc))
 
 
 class PantallaAsistente(QWidget):
@@ -26,9 +44,10 @@ class PantallaAsistente(QWidget):
         self.setObjectName("pantalla")
         self.caso = CasoAsistente(estado)
         self._ultima_respuesta = ""
+        self._tarea = None
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(30, 24, 30, 24)
+        layout.setContentsMargins(16, 18, 16, 18)
         layout.setSpacing(14)
 
         introduccion = QFrame()
@@ -43,7 +62,7 @@ class PantallaAsistente(QWidget):
         intro_layout.addWidget(descripcion)
         layout.addWidget(introduccion)
 
-        sugerencias = QHBoxLayout()
+        sugerencias = QVBoxLayout()
         sugerencias.setSpacing(8)
         for texto in (
             "¿Qué se detectó?",
@@ -52,9 +71,9 @@ class PantallaAsistente(QWidget):
         ):
             boton = QPushButton(texto)
             boton.setObjectName("botonPreguntaRapida")
+            boton.setMinimumHeight(32)
             boton.clicked.connect(lambda _marcado=False, pregunta=texto: self._usar_sugerencia(pregunta))
             sugerencias.addWidget(boton)
-        sugerencias.addStretch(1)
         layout.addLayout(sugerencias)
 
         self.respuesta = QTextEdit()
@@ -65,7 +84,7 @@ class PantallaAsistente(QWidget):
 
         entrada = QFrame()
         entrada.setObjectName("tarjeta")
-        entrada_layout = QHBoxLayout(entrada)
+        entrada_layout = QVBoxLayout(entrada)
         entrada_layout.setContentsMargins(10, 10, 10, 10)
         self.pregunta = QLineEdit()
         self.pregunta.setPlaceholderText("Escribe una pregunta sobre el cultivo...")
@@ -85,12 +104,17 @@ class PantallaAsistente(QWidget):
         segundos.setSuffix(" s")
         segundos.setToolTip("Duración de la grabación")
         self.segundos = segundos
-        entrada_layout.addWidget(self.pregunta, 1)
-        entrada_layout.addWidget(consultar)
-        entrada_layout.addWidget(escuchar)
-        entrada_layout.addWidget(leer)
-        entrada_layout.addWidget(QLabel("Grabación:"))
-        entrada_layout.addWidget(segundos)
+        fila_pregunta = QHBoxLayout()
+        fila_pregunta.addWidget(self.pregunta, 1)
+        fila_pregunta.addWidget(consultar)
+        fila_herramientas = QHBoxLayout()
+        fila_herramientas.addWidget(escuchar)
+        fila_herramientas.addWidget(leer)
+        fila_herramientas.addStretch(1)
+        fila_herramientas.addWidget(QLabel("Grabación:"))
+        fila_herramientas.addWidget(segundos)
+        entrada_layout.addLayout(fila_pregunta)
+        entrada_layout.addLayout(fila_herramientas)
         layout.addWidget(entrada)
 
     def _usar_sugerencia(self, pregunta):
@@ -99,16 +123,44 @@ class PantallaAsistente(QWidget):
 
     def consultar(self):
         pregunta = self.pregunta.text().strip()
-        resultado = self.caso.responder_texto(pregunta)
-        self._mostrar_resultado(resultado, pregunta or "Pregunta vacía")
-        self.pregunta.clear()
+        if self._ejecutar(lambda: (pregunta, self.caso.responder_texto(pregunta)), "Buscando..."):
+            self.pregunta.clear()
 
     def escuchar(self):
+        segundos = self.segundos.value()
+        self._ejecutar(
+            lambda: self.caso.escuchar_y_responder(segundos),
+            f"Habla ahora ({segundos} s); después se procesará el audio...",
+        )
+
+    def _ejecutar(self, funcion, aviso):
+        if self._tarea is not None and self._tarea.isRunning():
+            return False
+        detener()
+        self.setCursor(Qt.CursorShape.WaitCursor)
+        self.pregunta.setPlaceholderText(aviso)
+        self._tarea = Tarea(funcion, self)
+        self._tarea.lista.connect(self._terminar)
+        self._tarea.fallo.connect(self._fallar)
+        self._tarea.start()
+        return True
+
+    def _restaurar(self):
+        self.unsetCursor()
+        self.pregunta.setPlaceholderText("Escribe una pregunta sobre el cultivo...")
+
+    def _terminar(self, datos):
+        pregunta, resultado = datos
+        self._restaurar()
+        self._mostrar_resultado(resultado, pregunta or "No se entendió la pregunta")
         try:
-            pregunta, resultado = self.caso.escuchar_y_responder(self.segundos.value())
-            self._mostrar_resultado(resultado, pregunta or "Pregunta por voz")
+            hablar(resultado.texto)
         except Exception as exc:
-            QMessageBox.warning(self, "No se pudo usar el micrófono", str(exc))
+            QMessageBox.warning(self, "No se pudo reproducir la respuesta", str(exc))
+
+    def _fallar(self, mensaje):
+        self._restaurar()
+        QMessageBox.warning(self, "No se pudo completar la consulta", mensaje)
 
     def leer_respuesta(self):
         if not self._ultima_respuesta:
@@ -133,9 +185,13 @@ class PantallaAsistente(QWidget):
         pregunta_html = escape(pregunta)
         respuesta_html = escape(resultado.texto).replace("\n", "<br>")
         contenido = (
-            "<div style='margin:8px 0;'><b style='color:#2563eb'>Tú</b><br>"
-            f"{pregunta_html}</div>"
-            "<div style='background:#eff6ff; padding:10px; border-radius:8px; margin:8px 0;'>"
-            f"<b style='color:#1d4ed8'>Asistente</b><br>{respuesta_html}{fuentes}</div>"
+            "<div style='background-color:#252525; color:#f4f4f5; padding:10px; "
+            "border-radius:8px; margin:8px 0;'>"
+            "<b style='color:#60a5fa'>Tú</b><br>"
+            f"<span style='color:#f4f4f5'>{pregunta_html}</span></div>"
+            "<div style='background-color:#303030; color:#f4f4f5; padding:10px; "
+            "border:1px solid #3b3b3b; border-radius:8px; margin:8px 0;'>"
+            "<b style='color:#00d6c5'>Asistente</b><br>"
+            f"<span style='color:#f4f4f5'>{respuesta_html}</span>{fuentes}</div>"
         )
         self.respuesta.append(contenido)

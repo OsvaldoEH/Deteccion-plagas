@@ -2,7 +2,7 @@
 
 import argparse
 
-from src.vision.busqueda_hiperparametros import optimizar
+from src.rna.busqueda_hiperparametros import optimizar
 
 
 def main() -> int:

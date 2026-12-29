@@ -43,7 +43,7 @@ def test_detectar_devuelve_caja_conteo_imagen_y_cpu():
 
     resultado = detectar(imagen, confianza=0.4, iou=0.5, modelo=modelo)
 
-    assert resultado.conteos == {"gusano_excremento": 1}
+    assert resultado.conteos == {"fall-armyworm-egg": 1}
     assert resultado.imagen_anotada is not None
     assert resultado.tiempo_inferencia_ms >= 0
     assert modelo.llamada["device"] == "cpu"

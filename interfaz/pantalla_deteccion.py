@@ -2,10 +2,9 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QImage, QPainter, QPen, QPixmap
+from PySide6.QtCore import QThread, QTimer, Qt
+from PySide6.QtGui import QImage, QPainter, QPen, QPixmap, QColor
 from PySide6.QtWidgets import (
-    QComboBox,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
@@ -13,30 +12,20 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
-    QProgressBar,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
+from config.settings import NOMBRES_CLASES
 from interfaz.trabajadores import DeteccionWorker
 from src.aplicacion.caso_deteccion import CasoDeteccion
 from src.aplicacion.estado_actual import EstadoActual
 from src.integracion.resultados_yolo import formatear_conteos
 from src.vision.camara import abrir_camara, cerrar_camara, leer_fotograma
-from src.vision.detectar import escribir_imagen_anotada
-
-
-class MiniaturaLabel(QLabel):
-    """Miniatura que permite cambiar la vista principal al hacer clic."""
-
-    clicked = Signal()
-
-    def mousePressEvent(self, evento):
-        if evento.button() == Qt.MouseButton.LeftButton:
-            self.clicked.emit()
-        super().mousePressEvent(evento)
+from src.vision.detectar import color_de_clase, escribir_imagen_anotada
 
 
 class PantallaDeteccion(QWidget):
@@ -54,16 +43,12 @@ class PantallaDeteccion(QWidget):
         self._pixmap_pendiente = None
         self._entrada_actual = None
         self._ultimo_resultado = None
-        self._pixmap_original_actual = None
-        self._pixmap_resultado_actual = None
-        self._vista_actual = "resultado"
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(14)
         layout.addWidget(self._crear_panel_caso(), 0)
         layout.addWidget(self._crear_panel_visor(), 1)
-        layout.addWidget(self._crear_panel_miniaturas(), 0)
 
     def _crear_panel_caso(self):
         panel = QFrame()
@@ -93,10 +78,24 @@ class PantallaDeteccion(QWidget):
         self.resumen = QLabel("Inicia la cámara o carga una imagen para comenzar.")
         self.resumen.setObjectName("resumenResultado")
         self.resumen.setWordWrap(True)
-        layout.addWidget(self.resumen)
+
+        resumen_contenido = QWidget()
+        resumen_layout = QVBoxLayout(resumen_contenido)
+        resumen_layout.setContentsMargins(0, 0, 4, 0)
+        resumen_layout.setSpacing(8)
+        resumen_layout.addWidget(self.resumen)
         self.metricas_layout = QVBoxLayout()
         self.metricas_layout.setSpacing(6)
-        layout.addLayout(self.metricas_layout)
+        resumen_layout.addLayout(self.metricas_layout)
+        resumen_layout.addStretch(1)
+
+        scroll_resumen = QScrollArea()
+        scroll_resumen.setObjectName("scrollResumen")
+        scroll_resumen.setWidgetResizable(True)
+        scroll_resumen.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_resumen.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll_resumen.setWidget(resumen_contenido)
+        layout.addWidget(scroll_resumen, 1)
 
         configuracion = QLabel("Configuración")
         configuracion.setObjectName("etiquetaPanel")
@@ -157,10 +156,6 @@ class PantallaDeteccion(QWidget):
         textos.addWidget(self.subtitulo_visor)
         encabezado.addLayout(textos)
         encabezado.addStretch(1)
-        self.filtro = QComboBox()
-        self.filtro.addItems(["Confianza", "Más recientes", "Todas"])
-        self.filtro.setToolTip("Orden visual del resultado")
-        encabezado.addWidget(self.filtro)
         layout.addLayout(encabezado)
 
         self.imagen = QLabel("Inicia la cámara para visualizar el cultivo")
@@ -170,49 +165,6 @@ class PantallaDeteccion(QWidget):
         self.imagen.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.imagen.setWordWrap(True)
         layout.addWidget(self.imagen, 1)
-
-        barra_inferior = QHBoxLayout()
-        self.progreso = QProgressBar()
-        self.progreso.setObjectName("progreso")
-        self.progreso.setRange(0, 0)
-        self.progreso.setTextVisible(False)
-        self.progreso.hide()
-        barra_inferior.addWidget(self.progreso, 1)
-        zoom = QLabel("−   100%   +")
-        zoom.setObjectName("controlZoom")
-        barra_inferior.addWidget(zoom)
-        layout.addLayout(barra_inferior)
-        return panel
-
-    def _crear_panel_miniaturas(self):
-        panel = QFrame()
-        panel.setObjectName("panelMiniaturas")
-        panel.setFixedWidth(86)
-        layout = QVBoxLayout(panel)
-        layout.setContentsMargins(8, 12, 8, 12)
-        layout.setSpacing(10)
-        titulo = QLabel("Comparar")
-        titulo.setObjectName("etiquetaPanel")
-        titulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(titulo)
-
-        self.miniatura_original = MiniaturaLabel("Original")
-        self.miniatura_original.setObjectName("miniatura")
-        self.miniatura_original.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.miniatura_original.setFixedHeight(92)
-        self.miniatura_original.setWordWrap(True)
-        self.miniatura_original.setToolTip("Mostrar imagen original")
-        self.miniatura_original.clicked.connect(lambda: self._cambiar_vista("original"))
-        self.miniatura_resultado = MiniaturaLabel("Resultado")
-        self.miniatura_resultado.setObjectName("miniaturaActiva")
-        self.miniatura_resultado.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.miniatura_resultado.setFixedHeight(92)
-        self.miniatura_resultado.setWordWrap(True)
-        self.miniatura_resultado.setToolTip("Mostrar resultado anotado")
-        self.miniatura_resultado.clicked.connect(lambda: self._cambiar_vista("resultado"))
-        layout.addWidget(self.miniatura_original)
-        layout.addWidget(self.miniatura_resultado)
-        layout.addStretch(1)
         return panel
 
     def seleccionar_imagen(self):
@@ -257,7 +209,6 @@ class PantallaDeteccion(QWidget):
         if self._procesando:
             return
         self._procesando = True
-        self.progreso.show()
         self._entrada_actual = entrada
         self._pixmap_pendiente = pixmap
         self._hilo = QThread(self)
@@ -285,7 +236,6 @@ class PantallaDeteccion(QWidget):
 
     def _trabajo_finalizado(self):
         self._procesando = False
-        self.progreso.hide()
         if self._trabajador is not None:
             self._trabajador.deleteLater()
         if self._hilo is not None:
@@ -339,11 +289,7 @@ class PantallaDeteccion(QWidget):
         if original.isNull() or anotada.isNull():
             self._error("No se pudo leer la imagen")
             return
-        self._pixmap_original_actual = original
-        self._pixmap_resultado_actual = anotada
-        self.miniatura_original.setPixmap(self._pixmap_escalado(original, self.miniatura_original))
-        self.miniatura_resultado.setPixmap(self._pixmap_escalado(anotada, self.miniatura_resultado))
-        self._actualizar_vista_principal()
+        self.imagen.setPixmap(self._pixmap_escalado(anotada, self.imagen))
 
         tiempo = (
             f"Tiempo de inferencia: {resultado.tiempo_inferencia_ms:.1f} ms"
@@ -354,40 +300,6 @@ class PantallaDeteccion(QWidget):
         total = sum(resultado.conteos.values())
         self.total_resultado.setText(f"{total} detección{'es' if total != 1 else ''}")
         self._actualizar_metricas(resultado.conteos)
-
-    def _cambiar_vista(self, vista):
-        if vista not in {"original", "resultado"}:
-            return
-        self._vista_actual = vista
-        self._marcar_miniatura(vista)
-        self._actualizar_vista_principal()
-
-    def _actualizar_vista_principal(self):
-        pixmap = (
-            self._pixmap_original_actual
-            if self._vista_actual == "original"
-            else self._pixmap_resultado_actual
-        )
-        if pixmap is None or pixmap.isNull():
-            return
-        self.imagen.setPixmap(self._pixmap_escalado(pixmap, self.imagen))
-        self.subtitulo_visor.setText(
-            "Vista original de la cámara"
-            if self._vista_actual == "original"
-            else "Vista anotada de la cámara"
-        )
-
-    def _marcar_miniatura(self, vista):
-        self.miniatura_original.setObjectName(
-            "miniaturaActiva" if vista == "original" else "miniatura"
-        )
-        self.miniatura_resultado.setObjectName(
-            "miniaturaActiva" if vista == "resultado" else "miniatura"
-        )
-        for miniatura in (self.miniatura_original, self.miniatura_resultado):
-            miniatura.style().unpolish(miniatura)
-            miniatura.style().polish(miniatura)
-            miniatura.update()
 
     def _actualizar_metricas(self, conteos):
         while self.metricas_layout.count():
@@ -402,7 +314,7 @@ class PantallaDeteccion(QWidget):
             return
         for clase, cantidad in sorted(conteos.items()):
             fila = QHBoxLayout()
-            nombre = QLabel(clase.replace("_", " ").title())
+            nombre = QLabel(NOMBRES_CLASES.get(clase, clase.replace("_", " ").replace("-", " ").title()))
             nombre.setObjectName("nombreMetrica")
             valor = QLabel(str(cantidad))
             valor.setObjectName("numeroMetrica")
@@ -417,10 +329,11 @@ class PantallaDeteccion(QWidget):
     def _dibujar_sin_cv(pixmap, resultado):
         dibujado = pixmap.copy()
         painter = QPainter(dibujado)
-        painter.setPen(QPen(Qt.GlobalColor.red, 3))
         for deteccion in resultado.detecciones:
             x, y = int(deteccion.x1), int(deteccion.y1)
             ancho, alto = int(deteccion.x2 - deteccion.x1), int(deteccion.y2 - deteccion.y1)
+            color = QColor(*color_de_clase(deteccion.clase))
+            painter.setPen(QPen(color, 3))
             painter.drawRect(x, y, ancho, alto)
             painter.drawText(x, max(16, y - 4), f"{deteccion.clase} {deteccion.confianza:.2f}")
         painter.end()

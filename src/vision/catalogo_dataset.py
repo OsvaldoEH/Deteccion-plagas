@@ -3,20 +3,21 @@
 from __future__ import annotations
 
 import math
+import ast
 import re
 import unicodedata
 from pathlib import Path
 
 from config.settings import CLASES
 
-# El origen fall-armyworm ya identifica explícitamente las seis categorías.
+# El origen Fall Armyworm coincide con las cinco primeras clases del proyecto.
 MAPEO_ORIGEN = {
-    "fall-armyworm-egg": 0,
-    "fall-armyworm-frass": 1,
-    "fall-armyworm-larva": 2,
-    "fall-armyworm-larval-damage": 3,
-    "healthy-maize": 4,
-    "maize-streak-disease": 5,
+    "fall-armyworm": 0,
+    "fall-armyworm-egg": 1,
+    "fall-armyworm-frass": 2,
+    "fall-armyworm-larva": 3,
+    "fall-armyworm-larva-damage": 4,
+    "fall-armyworm-larval-damage": 4,
 }
 
 NOMBRES_BARRENADOR = {
@@ -55,6 +56,14 @@ def leer_nombres_yaml(ruta: str | Path) -> dict[int, str]:
     nombres: dict[int, str] = {}
     leyendo = False
     for linea in texto.splitlines():
+        coincidencia_inline = re.match(r"^\s*names\s*:\s*(\[.*\])\s*$", linea)
+        if coincidencia_inline:
+            try:
+                valores = ast.literal_eval(coincidencia_inline.group(1))
+            except (SyntaxError, ValueError):
+                valores = []
+            if isinstance(valores, (list, tuple)):
+                return {indice: str(nombre) for indice, nombre in enumerate(valores)}
         if linea.strip() == "names:":
             leyendo = True
             continue

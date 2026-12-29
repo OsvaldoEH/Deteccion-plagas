@@ -14,22 +14,20 @@ MODELO_LLM = DATA / "modelos" / "asistente.gguf"
 MUESTRA_AUDIO = 16000
 TEMP_AUDIO = DATA / "tmp_audio"
 CLASES = {
-    0: "gusano_huevo",
-    1: "gusano_excremento",
-    2: "gusano_larva",
-    3: "gusano_dano",
-    4: "maiz_sano",
-    5: "maiz_rayado",
-    6: "barrenador",
+    0: "fall-armyworm",
+    1: "fall-armyworm-egg",
+    2: "fall-armyworm-frass",
+    3: "fall-armyworm-larva",
+    4: "fall-armyworm-larva-damage",
+    5: "stem-borer-larvae",
 }
 NOMBRES_CLASES = {
-    "gusano_huevo": "Huevo de gusano cogollero",
-    "gusano_excremento": "Excremento de gusano cogollero",
-    "gusano_larva": "Larva de gusano cogollero",
-    "gusano_dano": "Daño causado por larva",
-    "maiz_sano": "Maíz sano",
-    "maiz_rayado": "Maíz con enfermedad de rayado",
-    "barrenador": "Barrenador del tallo",
+    "fall-armyworm": "Fall Armyworm",
+    "fall-armyworm-egg": "Huevo de Fall Armyworm",
+    "fall-armyworm-frass": "Excremento de Fall Armyworm",
+    "fall-armyworm-larva": "Larva de Fall Armyworm",
+    "fall-armyworm-larva-damage": "Daño de Fall Armyworm",
+    "stem-borer-larvae": "Barrenador del tallo",
 }
 
 

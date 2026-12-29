@@ -1,4 +1,4 @@
-from src.rag.fragmentar import fragmentar
+from src.pln.rag.fragmentar import fragmentar
 
 
 def test_fragmentacion_con_solapamiento():

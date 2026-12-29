@@ -7,8 +7,8 @@ from src.aplicacion.estado_actual import EstadoActual
 from src.integracion.esquemas import RespuestaAsistente
 from src.pln.entidades import extraer_entidades
 from src.pln.intenciones import clasificar
-from src.rag.generar_respuesta import responder
-from src.rag.recuperar import recuperar
+from src.pln.rag.generar_respuesta import responder
+from src.pln.rag.recuperar import recuperar
 
 
 class CasoAsistente:
@@ -32,12 +32,10 @@ class CasoAsistente:
         return respuesta
 
     def escuchar_y_responder(self, segundos: int = 6) -> tuple[str, RespuestaAsistente]:
-        from src.voz.grabar import grabar
-        from src.voz.voz_a_texto import transcribir
-        from src.voz.texto_a_voz import hablar
+        from src.pln.voz.grabar import grabar
+        from src.pln.voz.voz_a_texto import transcribir
 
         ruta = Path(grabar(segundos))
         pregunta = transcribir(ruta)
         respuesta = self.responder_texto(pregunta)
-        hablar(respuesta.texto)
         return pregunta, respuesta

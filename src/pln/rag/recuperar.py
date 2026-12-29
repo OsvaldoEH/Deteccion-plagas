@@ -1,6 +1,6 @@
 """Fachada de recuperación para el asistente."""
 
-from src.rag.indice_vectorial import recuperar as recuperar_indice
+from src.pln.rag.indice_vectorial import recuperar as recuperar_indice
 
 
 def recuperar(pregunta, k=4):

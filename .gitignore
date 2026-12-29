@@ -6,14 +6,10 @@ __pycache__/
 .venv/
 env/
 data/tmp_audio/
-data/indice_chroma/
 data/indice_vectorial/
 data/modelos/
 models/runs/
 models/optuna/
-models/llm/
-models/whisper/
-database/*.sqlite3
 resultados/*
 dataset/images/
 dataset/labels/

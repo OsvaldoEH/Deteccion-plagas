@@ -1,6 +1,6 @@
 import pytest
 
-from src.vision.modelo import cargar_modelo
+from src.rna.modelo import cargar_modelo
 
 
 def test_falla_con_mensaje_claro_si_falta_modelo(tmp_path):

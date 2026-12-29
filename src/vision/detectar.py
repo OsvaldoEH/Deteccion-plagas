@@ -6,10 +6,27 @@ from typing import Any
 
 from config.settings import CLASES, NOMBRES_CLASES
 from src.integracion.esquemas import Deteccion, ResultadoAnalisis, validar
-from src.vision.modelo import cargar_modelo
+from src.rna.modelo import cargar_modelo
 
 
 EXTENSIONES = {".jpg", ".jpeg", ".png", ".bmp"}
+
+# Colores en formato RGB. Se mantienen estables para que cada clase conserve
+# el mismo color entre fotogramas e imágenes guardadas.
+COLORES_CLASE = {
+    "fall-armyworm": (121, 85, 72),            # marrón
+    "fall-armyworm-egg": (255, 193, 7),        # amarillo ámbar
+    "fall-armyworm-frass": (255, 112, 67),     # naranja
+    "fall-armyworm-larva": (0, 200, 83),       # verde
+    "fall-armyworm-larva-damage": (244, 67, 54), # rojo
+    "stem-borer-larvae": (41, 98, 255),        # azul
+}
+
+
+def color_de_clase(clase: str) -> tuple[int, int, int]:
+    """Devuelve el color RGB asociado a una clase de detección."""
+
+    return COLORES_CLASE.get(str(clase), (255, 255, 255))
 
 
 def _lista(valor: Any) -> list:
@@ -62,10 +79,29 @@ def _imagen_anotada(imagen: Any, detecciones: list[Deteccion]) -> Any | None:
     for deteccion in detecciones:
         x1, y1, x2, y2 = (int(round(valor)) for valor in deteccion.caja())
         etiqueta = f"{NOMBRES_CLASES.get(deteccion.clase, deteccion.clase)} {deteccion.confianza:.2f}"
-        cv2.rectangle(salida, (x1, y1), (x2, y2), (0, 0, 255), 2)
-        (_, alto_texto), _ = cv2.getTextSize(etiqueta, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
-        cv2.rectangle(salida, (x1, max(0, y1 - alto_texto - 8)), (x1 + max(120, len(etiqueta) * 8), y1), (0, 0, 255), -1)
-        cv2.putText(salida, etiqueta, (x1 + 2, max(12, y1 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
+        color_rgb = color_de_clase(deteccion.clase)
+        color_bgr = tuple(reversed(color_rgb))
+        color_texto = (0, 0, 0) if sum(color_rgb) > 430 else (255, 255, 255)
+        cv2.rectangle(salida, (x1, y1), (x2, y2), color_bgr, 2)
+        (_, alto_texto), base_texto = cv2.getTextSize(
+            etiqueta,
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            1,
+        )
+        ancho_etiqueta = max(120, len(etiqueta) * 8)
+        arriba = max(0, y1 - alto_texto - base_texto - 8)
+        cv2.rectangle(salida, (x1, arriba), (x1 + ancho_etiqueta, y1), color_bgr, -1)
+        cv2.putText(
+            salida,
+            etiqueta,
+            (x1 + 2, max(alto_texto + 2, y1 - 4)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            tuple(reversed(color_texto)),
+            1,
+            cv2.LINE_AA,
+        )
     return salida
 
 

@@ -4,10 +4,9 @@ val: images/val
 test: images/test
 
 names:
-  0: gusano_huevo
-  1: gusano_excremento
-  2: gusano_larva
-  3: gusano_dano
-  4: maiz_sano
-  5: maiz_rayado
-  6: barrenador
+  0: fall-armyworm
+  1: fall-armyworm-egg
+  2: fall-armyworm-frass
+  3: fall-armyworm-larva
+  4: fall-armyworm-larva-damage
+  5: stem-borer-larvae

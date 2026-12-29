@@ -4,9 +4,9 @@ Uso: python scripts/indexar_fuentes.py
 """
 
 from config.settings import CORPUS
-from src.rag.cargar_documentos import cargar
-from src.rag.fragmentar import fragmentar
-from src.rag.indice_vectorial import indexar, limpiar_indice
+from src.pln.rag.cargar_documentos import cargar
+from src.pln.rag.fragmentar import fragmentar
+from src.pln.rag.indice_vectorial import indexar, limpiar_indice
 
 
 def main() -> int:

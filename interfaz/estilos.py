@@ -62,6 +62,11 @@ QFrame#barraSuperior {
     border-bottom: 1px solid #343434;
 }
 
+QWidget#panelAsistente {
+    background-color: #1e1e1e;
+    border-left: 1px solid #3b3b3b;
+}
+
 QLabel#tituloPantalla, QLabel#tituloPanel, QLabel#tituloVisor {
     color: #f5f5f5;
     font-size: 15pt;
@@ -77,7 +82,7 @@ QLabel#estadoSistema {
     font-weight: 600;
 }
 
-QFrame#panelCaso, QFrame#panelVisor, QFrame#panelMiniaturas, QFrame#tarjeta {
+QFrame#panelCaso, QFrame#panelVisor, QFrame#tarjeta {
     background-color: #262626;
     border: 1px solid #353535;
     border-radius: 9px;
@@ -94,20 +99,6 @@ QLabel#estadoCamara {
     border-radius: 7px;
     color: #00d6c5;
     padding: 7px 9px;
-}
-
-QLabel#imagenMiniatura, QLabel#miniatura {
-    background-color: #171717;
-    border: 1px solid #3b3b3b;
-    border-radius: 6px;
-    color: #757575;
-}
-
-QLabel#miniaturaActiva {
-    background-color: #171717;
-    border: 2px solid #00cbbb;
-    border-radius: 6px;
-    color: #757575;
 }
 
 QFrame#panelVisor {
@@ -132,12 +123,34 @@ QLabel#nombreMetrica, QLabel#resumenResultado {
     color: #c0c0c0;
 }
 
-QLabel#controlZoom {
-    background-color: #303030;
-    border: 1px solid #444444;
-    border-radius: 12px;
-    color: #bcbcbc;
-    padding: 5px 10px;
+QScrollArea#scrollResumen {
+    background-color: #262626;
+    border: none;
+}
+
+QScrollArea#scrollResumen QWidget {
+    background-color: #262626;
+}
+
+QScrollBar:vertical {
+    background-color: #202020;
+    border: none;
+    width: 9px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #555555;
+    border-radius: 4px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: #00a99d;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
 }
 
 QPushButton#botonPrimario {
@@ -190,18 +203,6 @@ QComboBox QAbstractItemView {
     border: 1px solid #454545;
     color: #f4f4f5;
     selection-background-color: #075a55;
-}
-
-QProgressBar#progreso {
-    background-color: #343434;
-    border: none;
-    border-radius: 3px;
-    max-height: 6px;
-}
-
-QProgressBar#progreso::chunk {
-    background-color: #00cbbb;
-    border-radius: 3px;
 }
 
 QTextEdit#respuestaAsistente {

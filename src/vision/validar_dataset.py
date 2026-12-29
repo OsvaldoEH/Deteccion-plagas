@@ -1,4 +1,4 @@
-"""Valida un dataset YOLO para las siete clases del proyecto.
+"""Valida un dataset YOLO para las seis clases del proyecto.
 
 Uso: ``python -m src.vision.validar_dataset``.
 """

@@ -8,13 +8,12 @@ Las clases del modelo son exactamente:
 
 | ID | Clase |
 |---:|---|
-| 0 | Huevo de gusano cogollero |
-| 1 | Excremento de gusano cogollero |
-| 2 | Larva de gusano cogollero |
-| 3 | Daño causado por larva |
-| 4 | Maíz sano |
-| 5 | Enfermedad de rayado |
-| 6 | Barrenador del tallo |
+| 0 | Fall Armyworm |
+| 1 | Fall Armyworm egg |
+| 2 | Fall Armyworm frass |
+| 3 | Fall Armyworm larva |
+| 4 | Fall Armyworm larva damage |
+| 5 | Barrenador del tallo |
 
 El sistema no infiere una plaga a partir de daños de las hojas. Si el modelo
 no encuentra objetos sobre el umbral configurado, informa que no se
@@ -26,8 +25,8 @@ entrenados.
 
 La implementación incluye inferencia CPU, entrenamiento con validación previa,
 evaluación sobre `test`, interfaz PySide6 y pruebas de contratos. El modelo
-trabaja con seis categorías del dataset de
-gusano cogollero más la clase 6 de barrenador del tallo.
+trabaja con las cinco categorías de Fall Armyworm y la clase 5 de barrenador
+del tallo.
 
 ## Arquitectura
 
@@ -67,28 +66,41 @@ resultados/
 src/
 ├── aplicacion/
 ├── integracion/
+├── pln/
+│   ├── fuentes/
+│   ├── rag/
+│   └── voz/
+├── rna/
+│   ├── busqueda_hiperparametros.py
+│   ├── entrenar.py
+│   ├── evaluar.py
+│   ├── modelo.py
+│   └── resumen_modelo.py
 └── vision/
+    ├── camara.py
+    ├── catalogo_dataset.py
     ├── detectar.py
-    ├── entrenar.py
-    ├── evaluar.py
     └── validar_dataset.py
 interfaz/
 ├── pantalla_deteccion.py
+└── pantalla_asistente.py
 scripts/
-├── importar_dataset.py
-├── importar_barrenador.py
-├── repartir_barrenador.py
+├── preparar_dataset.py
 ├── entrenar_yolo.py
-└── evaluar_yolo.py
+├── evaluar_yolo.py
+├── buscar_hiperparametros.py
+├── entrenar_intenciones.py
+├── descargar_fuentes.py
+└── indexar_fuentes.py
 tests/
 main.py
 requirements.txt
 environment.yml
 ```
 
-La separación `src/vision/` agrupa el código de visión del proyecto existente
-y es equivalente funcional a los archivos `src/entrenar.py`, `src/detectar.py`
-y `src/evaluar.py` de la estructura propuesta en el prompt.
+`src/vision/` contiene el tratamiento de imágenes y la cámara. El ciclo de
+vida de YOLO está separado en `src/rna/`; el asistente, la voz y la
+recuperación de documentos están en `src/pln/`.
 
 ## Instalación en Anaconda y VS Code
 
@@ -126,9 +138,8 @@ class_id x_center y_center width height
 
 La división recomendada es 70 % entrenamiento, 15 % validación y 15 % prueba.
 Se deben separar plantas, parcelas o secuencias para no colocar duplicados o
-fotogramas casi idénticos en conjuntos distintos. Las seis categorías
-externas se mapean explícitamente a los IDs 0–5; Stem Borer se agrega como ID
-6. La clase de daño se conserva como categoría visual independiente y no debe
+fotogramas casi idénticos en conjuntos distintos. Las cinco clases de
+Fall Armyworm se mapean a los IDs 0–4 y Stem Borer a ID 5. La clase de daño se conserva como categoría visual independiente y no debe
 interpretarse como identificación de un insecto por daño solamente.
 
 Valida antes de entrenar:
@@ -138,24 +149,25 @@ python -m src.vision.validar_dataset
 ```
 
 El validador comprueba carpetas, imágenes legibles, pares imagen-etiqueta,
-formato, IDs 0..6, coordenadas normalizadas, cajas dentro de la imagen y
+formato, IDs 0..5, coordenadas normalizadas, cajas dentro de la imagen y
 conteo por clase. Un error detiene el entrenamiento; no se generan etiquetas.
 
-### Importadores
+### Preparación e importación
 
-Los importadores escriben el mismo catálogo completo de siete clases y no reutilizan
+El preparador escribe el catálogo completo de seis clases y no reutiliza
 IDs del dataset externo:
 
 ```powershell
-python -m scripts.importar_dataset "ruta/al/dataset/fall_armyworm" fa
-python -m scripts.importar_barrenador "ruta/al/dataset/stem_borer"
+python -m scripts.preparar_dataset "ruta/al/Fall-ArmyWorm" "ruta/al/Stem-Borer" --limpiar
 python -m src.vision.validar_dataset
 ```
 
-`scripts/importar_dataset.py` asigna explícitamente las seis categorías de
-Fall-Armyworm a los IDs 0–5. `scripts/importar_barrenador.py` exige que el `data.yaml`
-de origen nombre explícitamente `stem borer` o `barrenador` y lo asigna a la
-clase 6. No se deben reutilizar IDs del dataset externo para Stem Borer.
+`scripts/preparar_dataset.py` lee los nombres de ambos `data.yaml`, asigna las
+cinco clases de Fall Armyworm a 0–4 y `Stem-Borer-Larvae` a 5. Si Stem Borer
+solo tiene `train`, crea `val` y `test` por grupos de imágenes aumentadas para
+evitar fuga entre particiones.
+
+Este es el único flujo de importación mantenido para combinar ambos datasets.
 
 ## Entrenamiento CPU
 
@@ -205,6 +217,15 @@ imagen anotada. Los resultados se mantienen solo en memoria durante la
 sesión; no se crea ni se guarda un historial en base de datos. La cámara no
 guarda cada fotograma.
 
+El asistente puede responder por texto o voz usando el corpus local de
+`data/documentos_propios/`. Para actualizar fuentes remotas se suministran
+URLs explícitas en `config/fuentes.yaml` y después se ejecutan:
+
+```powershell
+python scripts/descargar_fuentes.py
+python scripts/indexar_fuentes.py
+```
+
 ## Pruebas y limitaciones
 
 Con el entorno instalado:
@@ -213,13 +234,12 @@ Con el entorno instalado:
 python -m pytest -q
 ```
 
-En el equipo donde se revisó este árbol no estaban instalados todavía
-`pytest`, `torch`, `ultralytics`, `opencv-python` ni `PySide6`, por lo que se
-verificó sintaxis y lógica sin ejecutar una inferencia real. Además, el
-dataset está vacío. Antes de declarar el detector como terminado se necesita:
+El dataset, los pesos y los índices generados no se versionan por defecto;
+deben existir en el entorno local antes de ejecutar la aplicación. Antes de
+declarar el detector como terminado se necesita:
 
 1. Incorporar imágenes de campo etiquetadas por una fuente/licencia válida.
-2. Revisar visualmente las siete clases y evitar fuga entre particiones.
+2. Revisar visualmente las seis clases y evitar fuga entre particiones.
 3. Entrenar y registrar el modelo con `test` reservado.
 4. Evaluar también fotografías externas al dataset.
 5. Calibrar el umbral de confianza y probar tamaños de insecto pequeños.
