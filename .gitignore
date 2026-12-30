@@ -6,16 +6,13 @@ __pycache__/
 .venv/
 env/
 data/tmp_audio/
-data/indice_vectorial/
-data/modelos/
 models/runs/
 models/optuna/
 resultados/*
 dataset/images/
 dataset/labels/
-entrenar_colab.ipynb
-scripts/*
 *.pt
+!models/yolo/best.pt
 *.onnx
 *.gguf
 dataset.zip
