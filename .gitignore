@@ -13,11 +13,9 @@ models/optuna/
 resultados/*
 dataset/images/
 dataset/labels/
-dataset/dataset.yaml
 entrenar_colab.ipynb
 scripts/*
 *.pt
 *.onnx
 *.gguf
-dataset.zip
 dataset.zip
