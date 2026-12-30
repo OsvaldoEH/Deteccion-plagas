@@ -5,9 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import QThread, QTimer, Qt
 from PySide6.QtGui import QImage, QPainter, QPen, QPixmap, QColor
 from PySide6.QtWidgets import (
-    QDoubleSpinBox,
     QFileDialog,
-    QFormLayout,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -96,28 +94,6 @@ class PantallaDeteccion(QWidget):
         scroll_resumen.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll_resumen.setWidget(resumen_contenido)
         layout.addWidget(scroll_resumen, 1)
-
-        configuracion = QLabel("Configuración")
-        configuracion.setObjectName("etiquetaPanel")
-        layout.addWidget(configuracion)
-        parametros = QFormLayout()
-        parametros.setHorizontalSpacing(8)
-        parametros.setVerticalSpacing(6)
-        self.confianza = QDoubleSpinBox()
-        self.confianza.setRange(0.01, 1.0)
-        self.confianza.setSingleStep(0.05)
-        self.confianza.setDecimals(2)
-        self.confianza.setValue(0.25)
-        self.confianza.setToolTip("Confianza mínima de cada detección")
-        self.iou = QDoubleSpinBox()
-        self.iou.setRange(0.01, 1.0)
-        self.iou.setSingleStep(0.05)
-        self.iou.setDecimals(2)
-        self.iou.setValue(0.45)
-        self.iou.setToolTip("IoU usado por la supresión de no máximos")
-        parametros.addRow("Confianza", self.confianza)
-        parametros.addRow("IoU", self.iou)
-        layout.addLayout(parametros)
 
         self.boton_seleccionar = QPushButton("Cargar imagen")
         self.boton_seleccionar.setObjectName("botonSecundario")
@@ -214,7 +190,7 @@ class PantallaDeteccion(QWidget):
         self._hilo = QThread(self)
         self._trabajador = DeteccionWorker()
         self._trabajador.moveToThread(self._hilo)
-        confianza, iou = self.confianza.value(), self.iou.value()
+        confianza, iou = None, 0.45  # None: umbral propio de cada clase
         self._hilo.started.connect(lambda: self._trabajador.ejecutar(entrada, confianza, iou))
         self._trabajador.terminado.connect(self._deteccion_terminada)
         self._trabajador.error.connect(self._deteccion_fallida)

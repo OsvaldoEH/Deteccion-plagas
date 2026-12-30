@@ -1,11 +1,13 @@
 """Generación conservadora y fundamentada por fragmentos recuperados."""
 
+import re
 from pathlib import Path
 
-from config.settings import MODELO_LLM
+from config.settings import MODELO_LLM, NOMBRES_CLASES
 from src.integracion.esquemas import RespuestaAsistente
 from src.integracion.resultados_yolo import formatear_conteos
 from src.pln.intenciones import clasificar
+from src.pln.preprocesamiento import normalizar
 
 _LLM = None
 
@@ -45,18 +47,30 @@ def _generar_con_llm(pregunta: str, contexto: str) -> str | None:
     return salida["choices"][0]["message"]["content"].strip()
 
 
+def _respuesta_social(texto: str) -> str:
+    """Distingue entre despedida, agradecimiento y saludo."""
+
+    limpio = normalizar(texto)
+    if re.search(r"\b(adios|bye|chao|chau|hasta (luego|pronto|manana)|nos vemos)\b", limpio):
+        return "¡Hasta luego! Que te vaya bien con tu cultivo."
+    if re.search(r"\b(gracias|agradezco)\b", limpio):
+        return "¡De nada! Si tienes otra duda sobre las plagas del maíz, aquí estoy."
+    return "Hola. Puedo ayudarte con las plagas del maíz o con la detección actual."
+
+
 def responder(pregunta, fragmentos, detecciones=None):
     """Devuelve respuesta y fuentes."""
 
     intencion = clasificar(pregunta)
     conteos = detecciones.conteos if hasattr(detecciones, "conteos") else (detecciones or {})
     if intencion == "saludo":
-        return RespuestaAsistente("Hola. Puedo ayudarte con las plagas del maíz o con la detección actual.", intencion=intencion)
+        return RespuestaAsistente(_respuesta_social(pregunta), intencion=intencion)
     if intencion == "consulta_resultados":
         return RespuestaAsistente(formatear_conteos(conteos), intencion=intencion)
     if intencion == "detalle_deteccion" and getattr(detecciones, "detecciones", None):
         detalles = [
-            f"{d.clase} con confianza {d.confianza:.2f} en la caja ({d.x1:.0f}, {d.y1:.0f})-({d.x2:.0f}, {d.y2:.0f})"
+            f"{NOMBRES_CLASES.get(d.clase, d.clase)} con confianza {d.confianza:.2f} "
+            ##f"en la caja ({d.x1:.0f}, {d.y1:.0f})-({d.x2:.0f}, {d.y2:.0f})"
             for d in detecciones.detecciones
         ]
         return RespuestaAsistente("Detecciones actuales:\n• " + "\n• ".join(detalles), intencion=intencion)

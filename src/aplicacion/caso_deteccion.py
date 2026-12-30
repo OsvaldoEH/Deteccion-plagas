@@ -10,7 +10,7 @@ class CasoDeteccion:
     def __init__(self, estado: EstadoActual | None = None):
         self.estado = estado or EstadoActual()
 
-    def analizar(self, imagen: Any, confianza: float = 0.25, iou: float = 0.45):
+    def analizar(self, imagen: Any, confianza: float | None = None, iou: float = 0.45):
         resultado = detectar(imagen, confianza=confianza, iou=iou)
         self.estado.actualizar(resultado)
         return resultado

@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from config.settings import INDICE_VECTORIAL
+from config.settings import DATA, INDICE_VECTORIAL
 
 _COLECCION: Any = None
 _EMBEDDER: Any = None
@@ -22,7 +22,9 @@ def _recursos():
     Path(INDICE_VECTORIAL).mkdir(parents=True, exist_ok=True)
     cliente = chromadb.PersistentClient(path=str(INDICE_VECTORIAL))
     _COLECCION = cliente.get_or_create_collection(name="plagas_maiz")
-    _EMBEDDER = SentenceTransformer("intfloat/multilingual-e5-small", device="cpu")
+    local = DATA / "modelos" / "e5-small"
+    modelo = str(local) if local.is_dir() else "intfloat/multilingual-e5-small"
+    _EMBEDDER = SentenceTransformer(modelo, device="cpu")
     return _COLECCION, _EMBEDDER
 
 

@@ -3,6 +3,7 @@
 from collections import Counter
 from typing import Any
 
+from config.settings import NOMBRES_CLASES
 from src.integracion.esquemas import Deteccion
 
 
@@ -26,6 +27,9 @@ def formatear_conteos(conteos: dict[str, int]) -> str:
     """Genera una línea legible para la interfaz y el asistente."""
 
     if not conteos:
-        return "No se detectaron objetos con el umbral configurado."
-    partes = [f"{clase}: {cantidad}" for clase, cantidad in sorted(conteos.items())]
+        return "No se detectaron plagas."
+    partes = [
+        f"{NOMBRES_CLASES.get(clase, clase)}: {cantidad}"
+        for clase, cantidad in sorted(conteos.items())
+    ]
     return "Detecciones actuales: " + ", ".join(partes) + "."

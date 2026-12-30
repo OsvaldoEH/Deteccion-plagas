@@ -1,0 +1,48 @@
+# Respuestas revisadas a mano a partir de data/documentos_propios/
+gusano_cogollero:
+  nombre: gusano cogollero (Spodoptera frugiperda)
+  fuente: Ficha técnica "Gusano cogollero" (DGSV)
+  control_manejo: |
+    • Monitorea 50 plantas al azar en 5 puntos por hectárea, dos veces por semana, hasta al menos 50 días después de la emergencia.
+    • Control biológico: parasitoides como Cotesia marginiventris y hongos como Beauveria bassiana.
+    • Si se necesita insecticida, la ficha reporta buena actividad de spinosad y metoxifenocida en larvas de tercer instar. Consulta a un técnico para la dosis y los productos autorizados.
+  prevencion: |
+    • Evita sembrar en terrenos muy infestados de maleza hospedera, sobre todo perenne.
+    • Revisa el cultivo desde la emergencia para encontrar las primeras masas de huevos y larvas pequeñas.
+    • Usa trampas con feromona y revísalas dos veces por semana.
+  danos_plaga: |
+    • Alimentación irregular y perforaciones en las hojas, con presencia de excremento.
+    • Las larvas también pueden barrenar la base de la planta.
+  informacion_plaga: |
+    Es una polilla cuyas larvas se alimentan de muchos cultivos, con preferencia por el maíz. Es considerada su plaga más importante.
+    • Adulto: mide de 32 a 40 mm con las alas extendidas; el macho tiene una mancha clara ovalada y una franja diagonal.
+    • Larva: recién nacida es blanquecina o amarilla, con la cabeza negra, y se oscurece al alimentarse.
+    • Huevos: la hembra los pone agrupados en masas de unos 100 a 150.
+    • Ciclo de vida: cerca de 30 días en verano, más de 60 en primavera y otoño, y de 80 a 90 en invierno.
+barrenador:
+  nombre: barrenador del tallo (Diatraea saccharalis)
+  fuente: Medidas de manejo integrado No. 10 (SENASICA, 2023)
+  control_manejo: |
+    • Revisa 10 plantas al azar en cada zona, buscando masas de huevos.
+    • Actúa al encontrar una masa de huevos por cada 10 plantas (o del 8 al 10 % de plantas con huevos), cuando la mayoría ya esté amarillo-anaranjada.
+    • Para trampeo masivo, usa de 20 a 30 trampas de feromona por hectárea.
+    • Control biológico: liberación de moscas parásitas (Metagonistylum).
+  prevencion: |
+    • Destruye rastrojos y residuos de cosecha uno o dos meses antes de las lluvias.
+    • Coloca 1 a 2 trampas de feromona por hectárea para monitorear adultos.
+  danos_plaga: |
+    • Perforaciones circulares y galerías dentro del tallo.
+    • En plantas jóvenes puede secar el cogollo ("corazón muerto"); en plantas mayores, los tallos se pueden quebrar.
+  informacion_plaga: |
+    Es una polilla cuyas larvas perforan el tallo y hacen galerías por dentro.
+    • Adulto: rojizo o pajizo, de 15 a 17 mm de largo, activo de noche.
+    • Larva: recién nacida mide de 1 a 2 mm, es blanquecina con la cabeza negra; come la hoja antes de entrar al tallo.
+    • Huevos: en masas, sobre las hojas.
+    • Ciclo de vida: alrededor de 33 días en promedio (de 28 a 39), según las condiciones.
+general:
+  lista_plagas: |
+    Este asistente tiene información detallada de dos plagas del maíz:
+    • Gusano cogollero (Spodoptera frugiperda): daña principalmente hojas y cogollo.
+    • Barrenador del tallo (Diatraea saccharalis): perfora el tallo.
+    Los documentos también mencionan otras, como el gusano de la mazorca (Helicoverpa zea) y escarabajos (Carpophilus dimidiatus, Conotelus mexicanus y Colopterus posticus).
+    Pregúntame, por ejemplo: "¿Qué daños causa el barrenador?"

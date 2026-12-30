@@ -4,7 +4,7 @@ from pathlib import Path
 from time import perf_counter
 from typing import Any
 
-from config.settings import CLASES, NOMBRES_CLASES
+from config.settings import CLASES, NOMBRES_CLASES, UMBRALES
 from src.integracion.esquemas import Deteccion, ResultadoAnalisis, validar
 from src.rna.modelo import cargar_modelo
 
@@ -105,7 +105,7 @@ def _imagen_anotada(imagen: Any, detecciones: list[Deteccion]) -> Any | None:
     return salida
 
 
-def detectar(imagen: str | Path | Any, confianza: float = 0.25, iou: float = 0.45,
+def detectar(imagen: str | Path | Any, confianza: float | None = None, iou: float = 0.45,
              modelo: Any | None = None) -> ResultadoAnalisis:
     """Devuelve cajas, clases, confianza, conteo e imagen anotada.
 
@@ -115,6 +115,10 @@ def detectar(imagen: str | Path | Any, confianza: float = 0.25, iou: float = 0.4
     una sola imagen.
     """
 
+    # Sin un valor explícito, cada clase usa su propio umbral.
+    por_clase = confianza is None
+    if por_clase:
+        confianza = min(UMBRALES.values())
     try:
         confianza = float(confianza)
         iou = float(iou)
@@ -149,6 +153,8 @@ def detectar(imagen: str | Path | Any, confianza: float = 0.25, iou: float = 0.4
                 maximo = max(CLASES)
                 raise ValueError(f"El modelo devolvió la clase {indice}, que no pertenece al catálogo 0..{maximo}")
             nombre = CLASES[indice]
+            if por_clase and float(score) < UMBRALES[nombre]:
+                continue
             detecciones.append(
                 Deteccion(
                     clase_id=indice,
@@ -172,7 +178,7 @@ def detectar(imagen: str | Path | Any, confianza: float = 0.25, iou: float = 0.4
     return salida
 
 
-def detectar_lote(carpeta: str | Path, confianza: float = 0.25, iou: float = 0.45,
+def detectar_lote(carpeta: str | Path, confianza: float | None = None, iou: float = 0.45,
                   modelo: Any | None = None) -> dict[str, ResultadoAnalisis]:
     """Procesa las imágenes directas de una carpeta y devuelve un resultado por archivo."""
 

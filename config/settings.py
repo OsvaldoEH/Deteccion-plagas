@@ -13,6 +13,10 @@ INDICE_VECTORIAL = DATA / "indice_vectorial"
 MODELO_LLM = DATA / "modelos" / "asistente.gguf"
 MUESTRA_AUDIO = 16000
 TEMP_AUDIO = DATA / "tmp_audio"
+CALIBRACION_MICROFONO = 0.4
+UMBRAL_MINIMO_VOZ = 0.0012
+FACTOR_RUIDO_MICROFONO = 3.0
+BLOQUES_VOZ_CONSECUTIVOS = 2
 CLASES = {
     0: "fall-armyworm",
     1: "fall-armyworm-egg",
@@ -21,13 +25,22 @@ CLASES = {
     4: "fall-armyworm-larva-damage",
     5: "stem-borer-larvae",
 }
+
+UMBRALES = {
+    "fall-armyworm": 0.05,
+    "fall-armyworm-egg": 0.25,
+    "fall-armyworm-frass": 0.25,
+    "fall-armyworm-larva": 0.10,
+    "fall-armyworm-larva-damage": 0.25,
+    "stem-borer-larvae": 0.25,
+}
 NOMBRES_CLASES = {
-    "fall-armyworm": "Fall Armyworm",
-    "fall-armyworm-egg": "Huevo de Fall Armyworm",
-    "fall-armyworm-frass": "Excremento de Fall Armyworm",
-    "fall-armyworm-larva": "Larva de Fall Armyworm",
-    "fall-armyworm-larva-damage": "Daño de Fall Armyworm",
-    "stem-borer-larvae": "Barrenador del tallo",
+    "fall-armyworm": "Gusano cogollero",
+    "fall-armyworm-egg": "Huevo de gusano cogollero",
+    "fall-armyworm-frass": "Excremento de gusano cogollero",
+    "fall-armyworm-larva": "Larva de gusano cogollero",
+    "fall-armyworm-larva-damage": "Daño por gusano cogollero",
+    "stem-borer-larvae": "Larva de barrenador del tallo",
 }
 
 

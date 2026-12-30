@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from PySide6.QtGui import QCloseEvent
 
 from interfaz.pantalla_asistente import PantallaAsistente
 from interfaz.pantalla_deteccion import PantallaDeteccion
@@ -61,7 +62,11 @@ class VentanaPrincipal(QMainWindow):
         layout.addLayout(textos)
         layout.addStretch(1)
 
-        cuenta = QLabel("●  Sistema listo")
+        cuenta = QLabel("")
         cuenta.setObjectName("estadoSistema")
         layout.addWidget(cuenta)
         return barra
+
+    def closeEvent(self, evento: QCloseEvent):
+        self.asistente.detener_tarea()
+        super().closeEvent(evento)

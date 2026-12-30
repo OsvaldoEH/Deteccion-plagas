@@ -11,6 +11,8 @@ models/optuna/
 resultados/*
 dataset/images/
 dataset/labels/
+data/modelos/e5-small/
+data/modelos/whisper-base/
 *.pt
 !models/yolo/best.pt
 *.onnx

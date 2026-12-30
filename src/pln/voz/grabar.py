@@ -9,7 +9,15 @@ from threading import Event
 import time
 from uuid import uuid4
 
-from config.settings import MUESTRA_AUDIO, TEMP_AUDIO, preparar_directorios
+from config.settings import (
+    BLOQUES_VOZ_CONSECUTIVOS,
+    CALIBRACION_MICROFONO,
+    FACTOR_RUIDO_MICROFONO,
+    MUESTRA_AUDIO,
+    TEMP_AUDIO,
+    UMBRAL_MINIMO_VOZ,
+    preparar_directorios,
+)
 
 
 def _cargar_audio():
@@ -64,18 +72,31 @@ def grabar_frase(
     ruta = _nueva_ruta()
     bloques = []
     estado = {"inicio_habla": None, "ultimo_sonido": None}
-    umbral_sonido = 0.01
+    niveles_ruido = []
+    bloques_sonido = 0
+    umbral_sonido = None
     import numpy as np
 
     def recibir(indata, _frames, _tiempo, _estado):
+        nonlocal bloques_sonido, umbral_sonido
         bloque = indata.copy()
         bloques.append(bloque)
         nivel = float(np.sqrt(np.mean(np.square(bloque))))
         ahora = time.monotonic()
+        if ahora - inicio < CALIBRACION_MICROFONO:
+            niveles_ruido.append(nivel)
+            return
+        if umbral_sonido is None:
+            ruido = float(np.median(niveles_ruido)) if niveles_ruido else 0.0
+            umbral_sonido = max(UMBRAL_MINIMO_VOZ, ruido * FACTOR_RUIDO_MICROFONO)
         if nivel >= umbral_sonido:
-            if estado["inicio_habla"] is None:
-                estado["inicio_habla"] = ahora
-            estado["ultimo_sonido"] = ahora
+            bloques_sonido += 1
+            if bloques_sonido >= BLOQUES_VOZ_CONSECUTIVOS:
+                if estado["inicio_habla"] is None:
+                    estado["inicio_habla"] = ahora
+                estado["ultimo_sonido"] = ahora
+        else:
+            bloques_sonido = 0
 
     inicio = time.monotonic()
     try:

@@ -65,20 +65,6 @@ class PantallaAsistente(QWidget):
         intro_layout.addWidget(descripcion)
         layout.addWidget(introduccion)
 
-        sugerencias = QVBoxLayout()
-        sugerencias.setSpacing(8)
-        for texto in (
-            "¿Qué se detectó?",
-            "¿Cómo controlo esta plaga?",
-            "¿Qué síntomas debo revisar?",
-        ):
-            boton = QPushButton(texto)
-            boton.setObjectName("botonPreguntaRapida")
-            boton.setMinimumHeight(32)
-            boton.clicked.connect(lambda _marcado=False, pregunta=texto: self._usar_sugerencia(pregunta))
-            sugerencias.addWidget(boton)
-        layout.addLayout(sugerencias)
-
         self.respuesta = QTextEdit()
         self.respuesta.setObjectName("respuestaAsistente")
         self.respuesta.setReadOnly(True)
@@ -114,10 +100,6 @@ class PantallaAsistente(QWidget):
         entrada_layout.addLayout(fila_herramientas)
         layout.addWidget(entrada)
 
-    def _usar_sugerencia(self, pregunta):
-        self.pregunta.setText(pregunta)
-        self.consultar()
-
     def consultar(self):
         pregunta = self.pregunta.text().strip()
         if self._ejecutar(lambda: (pregunta, self.caso.responder_texto(pregunta)), "Buscando..."):
@@ -141,7 +123,7 @@ class PantallaAsistente(QWidget):
         self.microfono.setChecked(True)
         self.microfono.setText("Desactivar micrófono")
         self.pregunta.setPlaceholderText(
-            "Micrófono activo: habla y guarda silencio para recibir la respuesta"
+            "Micrófono activo"
         )
         tarea = Tarea(
             lambda: self.caso.escuchar_continuamente(
@@ -206,6 +188,18 @@ class PantallaAsistente(QWidget):
     def _fallar(self, mensaje):
         self._restaurar()
         QMessageBox.warning(self, "No se pudo completar la consulta", mensaje)
+
+    def detener_tarea(self):
+        """Detiene la escucha y espera a que termine el trabajo del asistente."""
+
+        if self._detener_audio is not None:
+            self._detener_audio.set()
+        if self._tarea is not None and self._tarea.isRunning():
+            self._tarea.wait()
+
+    def closeEvent(self, evento):
+        self.detener_tarea()
+        super().closeEvent(evento)
 
     def leer_respuesta(self):
         if not self._ultima_respuesta:

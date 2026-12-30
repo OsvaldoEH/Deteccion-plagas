@@ -7,6 +7,7 @@ SINONIMOS = {
     "gusano_cogollero": (
         "gusano cogollero",
         "cogollero",
+        "collojero",
         "spodoptera frugiperda",
         "spodoptera",
     ),
