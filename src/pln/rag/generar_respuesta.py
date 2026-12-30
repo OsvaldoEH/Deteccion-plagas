@@ -64,12 +64,12 @@ def responder(pregunta, fragmentos, detecciones=None):
         if intencion == "detalle_deteccion":
             return RespuestaAsistente("No hay una detección actual para consultar.", intencion=intencion)
         return RespuestaAsistente(
-            "No encontré información suficiente en las fuentes indexadas para responder con seguridad.",
+            "No encontré información suficiente en las fuentes para responder con seguridad.",
             intencion=intencion,
         )
 
     fuentes = []
-    partes = ["Encontré la siguiente información en las fuentes indexadas:"]
+    partes = ["Encontré la siguiente información:"]
     vistos = set()
     contexto = []
     for fragmento in fragmentos[:3]:

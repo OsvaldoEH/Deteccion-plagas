@@ -29,7 +29,7 @@ def _leer_pdf(ruta: Path) -> str:
         try:
             import pymupdf
         except ImportError as exc:
-            raise ImportError("Instala pypdf para cargar documentos PDF.") from exc
+            raise ImportError("Error: pypdf para cargar documentos PDF.") from exc
         documento = pymupdf.open(str(ruta))
         try:
             return "\n".join(pagina.get_text() for pagina in documento)

@@ -179,6 +179,13 @@ QPushButton#botonSecundario:hover {
     border-color: #00cbbb;
 }
 
+QPushButton#botonSecundario:checked {
+    background-color: #7f1d1d;
+    border-color: #ef4444;
+    color: #ffffff;
+    font-weight: 600;
+}
+
 QPushButton:disabled {
     background-color: #2b2b2b;
     border-color: #343434;

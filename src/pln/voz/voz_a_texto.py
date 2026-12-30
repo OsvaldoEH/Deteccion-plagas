@@ -18,10 +18,18 @@ def transcribir(ruta_audio: str | Path, modelo: Any | None = None) -> str:
                 raise ImportError("Instala faster-whisper para transcribir audio.") from exc
             _MODELO = WhisperModel("base", device="cpu", compute_type="int8")
         modelo = _MODELO
-    segmentos, _ = modelo.transcribe(str(ruta_audio), language="es", beam_size=5)
-    texto = " ".join(segmento.text.strip() for segmento in segmentos).strip()
     try:
-        Path(ruta_audio).unlink(missing_ok=True)
-    except OSError:
-        pass
-    return texto
+        segmentos, _ = modelo.transcribe(
+            str(ruta_audio),
+            language="es",
+            beam_size=5,
+            vad_filter=True,
+            vad_parameters={"min_silence_duration_ms": 300},
+            condition_on_previous_text=False,
+        )
+        return " ".join(segmento.text.strip() for segmento in segmentos).strip()
+    finally:
+        try:
+            Path(ruta_audio).unlink(missing_ok=True)
+        except OSError:
+            pass

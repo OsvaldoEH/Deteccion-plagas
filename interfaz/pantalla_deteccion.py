@@ -65,7 +65,7 @@ class PantallaDeteccion(QWidget):
         layout.addWidget(titulo)
         layout.addWidget(identificador)
 
-        self.estado_camara = QLabel("● Cámara inactiva")
+        self.estado_camara = QLabel("Cámara inactiva")
         self.estado_camara.setObjectName("estadoCamara")
         layout.addWidget(self.estado_camara)
 
@@ -150,7 +150,7 @@ class PantallaDeteccion(QWidget):
         textos = QVBoxLayout()
         titulo = QLabel("Detecciones")
         titulo.setObjectName("tituloVisor")
-        self.subtitulo_visor = QLabel("Vista anotada de la cámara")
+        self.subtitulo_visor = QLabel("Vista de la cámara")
         self.subtitulo_visor.setObjectName("textoSecundario")
         textos.addWidget(titulo)
         textos.addWidget(self.subtitulo_visor)
@@ -158,7 +158,7 @@ class PantallaDeteccion(QWidget):
         encabezado.addStretch(1)
         layout.addLayout(encabezado)
 
-        self.imagen = QLabel("Inicia la cámara para visualizar el cultivo")
+        self.imagen = QLabel("Carga una imagen o inicia la cámara para ver...")
         self.imagen.setObjectName("imagenVisor")
         self.imagen.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.imagen.setMinimumSize(520, 470)
@@ -183,7 +183,7 @@ class PantallaDeteccion(QWidget):
         try:
             self.captura = abrir_camara(0)
             self.timer.start(250)
-            self.estado_camara.setText("● Cámara activa")
+            self.estado_camara.setText(" Cámara activa")
             self.boton_abrir.setEnabled(False)
         except Exception as exc:
             self._error(str(exc))
@@ -192,7 +192,7 @@ class PantallaDeteccion(QWidget):
         self.timer.stop()
         cerrar_camara(self.captura)
         self.captura = None
-        self.estado_camara.setText("● Cámara inactiva")
+        self.estado_camara.setText(" Cámara inactiva")
         self.boton_abrir.setEnabled(True)
 
     def _leer_camara(self):

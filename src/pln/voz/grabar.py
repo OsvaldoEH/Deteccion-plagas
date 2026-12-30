@@ -5,30 +5,23 @@ transcribirlos. No se trata de un historial de audio.
 """
 
 from pathlib import Path
+from threading import Event
 import time
 from uuid import uuid4
 
 from config.settings import MUESTRA_AUDIO, TEMP_AUDIO, preparar_directorios
 
 
-def grabar(segundos=6):
-    """Guarda el audio de la pregunta."""
-
-    if segundos <= 0:
-        raise ValueError("segundos debe ser mayor que cero")
+def _cargar_audio():
     try:
         import sounddevice as sd
         import soundfile as sf
     except ImportError as exc:
         raise ImportError("Instala sounddevice y soundfile para grabar audio.") from exc
+    return sd, sf
 
-    preparar_directorios()
-    ruta = Path(TEMP_AUDIO) / f"pregunta_{uuid4().hex}.wav"
 
-    # Consultar el dispositivo antes de iniciar la grabación evita que
-    # PortAudio se quede intentando abrir un dispositivo inexistente.  Esto
-    # ocurre con frecuencia cuando Windows cambia entre los micrófonos
-    # integrados, Bluetooth y HDMI.
+def _obtener_dispositivo(sd):
     dispositivo = sd.default.device
     if isinstance(dispositivo, (tuple, list)):
         dispositivo = dispositivo[0]
@@ -51,6 +44,86 @@ def grabar(segundos=6):
             "No se pudo abrir el micrófono. Revisa que esté conectado y "
             "permitido para las aplicaciones de escritorio en Windows."
         ) from exc
+    return dispositivo
+
+
+def _nueva_ruta():
+    preparar_directorios()
+    return Path(TEMP_AUDIO) / f"pregunta_{uuid4().hex}.wav"
+
+
+def grabar_frase(
+    detener: Event,
+    maximo_segundos: int = 30,
+    silencio_final: float = 0.9,
+) -> Path | None:
+    """Captura una frase y termina cuando detecta silencio después de hablar."""
+
+    sd, sf = _cargar_audio()
+    dispositivo = _obtener_dispositivo(sd)
+    ruta = _nueva_ruta()
+    bloques = []
+    estado = {"inicio_habla": None, "ultimo_sonido": None}
+    umbral_sonido = 0.01
+    import numpy as np
+
+    def recibir(indata, _frames, _tiempo, _estado):
+        bloque = indata.copy()
+        bloques.append(bloque)
+        nivel = float(np.sqrt(np.mean(np.square(bloque))))
+        ahora = time.monotonic()
+        if nivel >= umbral_sonido:
+            if estado["inicio_habla"] is None:
+                estado["inicio_habla"] = ahora
+            estado["ultimo_sonido"] = ahora
+
+    inicio = time.monotonic()
+    try:
+        with sd.InputStream(
+            samplerate=MUESTRA_AUDIO,
+            channels=1,
+            dtype="float32",
+            device=dispositivo,
+            callback=recibir,
+        ):
+            while not detener.wait(0.05):
+                ahora = time.monotonic()
+                ultimo_sonido = estado["ultimo_sonido"]
+                if (
+                    estado["inicio_habla"] is not None
+                    and ultimo_sonido is not None
+                    and ahora - ultimo_sonido >= silencio_final
+                ):
+                    break
+                if ahora - inicio >= maximo_segundos:
+                    break
+    except Exception as exc:
+        detalle = str(exc).strip()
+        mensaje = "No se pudo grabar desde el micrófono."
+        if detalle:
+            mensaje += f" Detalle: {detalle}"
+        raise RuntimeError(mensaje) from exc
+
+    if estado["inicio_habla"] is None or not bloques:
+        return None
+    audio = np.concatenate(bloques, axis=0)
+    sf.write(str(ruta), audio, MUESTRA_AUDIO)
+    return ruta
+
+
+def grabar(segundos=6):
+    """Guarda el audio de la pregunta."""
+
+    if segundos <= 0:
+        raise ValueError("segundos debe ser mayor que cero")
+    sd, sf = _cargar_audio()
+    ruta = _nueva_ruta()
+
+    # Consultar el dispositivo antes de iniciar la grabación evita que
+    # PortAudio se quede intentando abrir un dispositivo inexistente.  Esto
+    # ocurre con frecuencia cuando Windows cambia entre los micrófonos
+    # integrados, Bluetooth y HDMI.
+    dispositivo = _obtener_dispositivo(sd)
 
     try:
         # No usar sd.wait() sin límite: algunos controladores de audio no
@@ -88,5 +161,49 @@ def grabar(segundos=6):
             mensaje += f" Detalle: {detalle}"
         raise RuntimeError(mensaje) from exc
 
+    sf.write(str(ruta), audio, MUESTRA_AUDIO)
+    return ruta
+
+
+def grabar_hasta_detener(detener: Event, maximo_segundos: int = 300) -> Path | None:
+    """Graba mientras ``detener`` no esté activado por la interfaz."""
+
+    sd, sf = _cargar_audio()
+    dispositivo = _obtener_dispositivo(sd)
+    ruta = _nueva_ruta()
+    bloques = []
+
+    def recibir(indata, _frames, _tiempo, _estado):
+        bloques.append(indata.copy())
+
+    try:
+        with sd.InputStream(
+            samplerate=MUESTRA_AUDIO,
+            channels=1,
+            dtype="float32",
+            device=dispositivo,
+            callback=recibir,
+        ):
+            inicio = time.monotonic()
+            while not detener.wait(0.1):
+                if time.monotonic() - inicio >= maximo_segundos:
+                    raise TimeoutError(
+                        "La escucha alcanzó el límite de cinco minutos."
+                    )
+    except TimeoutError:
+        raise
+    except Exception as exc:
+        detalle = str(exc).strip()
+        mensaje = "No se pudo grabar desde el micrófono."
+        if detalle:
+            mensaje += f" Detalle: {detalle}"
+        raise RuntimeError(mensaje) from exc
+
+    if not bloques:
+        return None
+
+    import numpy as np
+
+    audio = np.concatenate(bloques, axis=0)
     sf.write(str(ruta), audio, MUESTRA_AUDIO)
     return ruta

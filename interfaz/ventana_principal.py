@@ -52,9 +52,9 @@ class VentanaPrincipal(QMainWindow):
         layout.setContentsMargins(24, 10, 24, 10)
 
         textos = QVBoxLayout()
-        titulo = QLabel("Detecciones")
+        titulo = QLabel("Sistema de detección de plagas en maíz")
         titulo.setObjectName("tituloPantalla")
-        subtitulo = QLabel("Cámara en vivo / revisión de incidencias")
+        subtitulo = QLabel("Cámara en vivo y resultados de detección")
         subtitulo.setObjectName("subtituloPantalla")
         textos.addWidget(titulo)
         textos.addWidget(subtitulo)
