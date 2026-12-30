@@ -3,6 +3,13 @@
 Uso: python scripts/indexar_fuentes.py
 """
 
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+
 from config.settings import CORPUS
 from src.pln.rag.cargar_documentos import cargar
 from src.pln.rag.fragmentar import fragmentar

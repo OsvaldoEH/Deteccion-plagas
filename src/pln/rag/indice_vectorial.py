@@ -4,10 +4,12 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from config.settings import DATA, INDICE_VECTORIAL
+from config.settings import DATA, INDICE_VECTORIAL, RAG_DISTANCIA_MAXIMA, RAG_MAX_FRAGMENTOS
+from src.pln.preprocesamiento import normalizar
 
 _COLECCION: Any = None
 _EMBEDDER: Any = None
+_TERMINOS_PRIORITARIOS = ("cogollero", "barrenador", "larva", "huevo", "tallo")
 
 
 def _recursos():
@@ -61,7 +63,13 @@ def limpiar_indice() -> None:
         coleccion.delete(ids=ids)
 
 
-def recuperar(pregunta: str, k: int = 4):
+def recuperar(
+    pregunta: str,
+    k: int = RAG_MAX_FRAGMENTOS,
+    plaga: str | None = None,
+    tema: str | None = None,
+    especie: str | None = None,
+):
     """Recupera documentos y metadatos ordenados por similitud."""
 
     if k <= 0:
@@ -70,15 +78,56 @@ def recuperar(pregunta: str, k: int = 4):
     if coleccion.count() == 0:
         return []
     embedding = embedder.encode([f"query: {pregunta}"], normalize_embeddings=True).tolist()
-    resultado = coleccion.query(query_embeddings=embedding, n_results=k)
+    cantidad = min(max(k * 3, RAG_MAX_FRAGMENTOS), coleccion.count())
+    resultado = coleccion.query(query_embeddings=embedding, n_results=cantidad)
     documentos = resultado.get("documents", [[]])[0]
     metadatos = resultado.get("metadatas", [[]])[0]
     distancias = resultado.get("distances", [[]])[0]
-    return [
+    candidatos = [
         {
             "texto": texto,
             "metadatos": metadata or {},
-            "distancia": distancia,
+            "distancia": float(distancia) if distancia is not None else 1.0,
         }
         for texto, metadata, distancia in zip(documentos, metadatos, distancias)
+        if distancia is None or float(distancia) <= RAG_DISTANCIA_MAXIMA
     ]
+    if plaga:
+        etiquetados = [item for item in candidatos if item["metadatos"].get("plaga")]
+        coincidentes = [
+            item for item in etiquetados
+            if item["metadatos"].get("plaga") in {plaga, "general"}
+        ]
+        if etiquetados:
+            candidatos = coincidentes
+    if especie:
+        especie_normalizada = normalizar(especie)
+        candidatos = [
+            item
+            for item in candidatos
+            if especie_normalizada in normalizar(str(item["metadatos"].get("especie", "")))
+            or especie_normalizada in normalizar(item["texto"])
+        ]
+    if tema and candidatos:
+        con_tema = [item for item in candidatos if item["metadatos"].get("tema")]
+        coincidentes = [
+            item for item in con_tema
+            if item["metadatos"].get("tema") == tema
+            or tema in str(item["metadatos"].get("tema", ""))
+        ]
+        if coincidentes:
+            candidatos = coincidentes + [item for item in candidatos if item not in coincidentes]
+    pregunta_normalizada = normalizar(pregunta)
+    terminos = [termino for termino in pregunta_normalizada.split() if len(termino) > 3]
+    candidatos.sort(
+        key=lambda item: (
+            -sum(
+                termino in normalizar(item["texto"])
+                for termino in _TERMINOS_PRIORITARIOS
+                if termino in pregunta_normalizada
+            ),
+            -sum(termino in normalizar(item["texto"]) for termino in terminos),
+            item["distancia"],
+        )
+    )
+    return candidatos[:k]

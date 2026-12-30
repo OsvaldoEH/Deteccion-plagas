@@ -1,15 +1,45 @@
-from src.pln.rag.fragmentar import fragmentar
+import src.pln.rag.indice_vectorial as indice
 
 
-def test_fragmentacion_con_solapamiento():
-    partes = fragmentar("uno dos tres cuatro cinco seis", tamano=4, solape=1)
-    assert partes == ["uno dos tres cuatro", "cuatro cinco seis"]
+class _VectorFalso(list):
+    def tolist(self):
+        return list(self)
 
 
-def test_fragmentacion_rechaza_parametros_invalidos():
-    try:
-        fragmentar("texto", tamano=2, solape=2)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("Se esperaba ValueError")
+class _EmbedderFalso:
+    def encode(self, textos, normalize_embeddings=True):
+        return _VectorFalso([_VectorFalso([0.0])])
+
+
+class _ColeccionFalsa:
+    def count(self):
+        return 4
+
+    def query(self, query_embeddings, n_results):
+        return {
+            "documents": [["fragmento cercano", "demasiado lejano", "otro cercano"]],
+            "metadatas": [[
+                {"plaga": "barrenador", "especie": "Diatraea grandiosella"},
+                {"plaga": "barrenador", "especie": "Diatraea grandiosella"},
+                {"plaga": "gusano_cogollero"},
+            ]],
+            "distances": [[0.20, 0.80, 0.21]],
+        }
+
+
+def test_recuperacion_rechaza_distancias_mayores_al_umbral(monkeypatch):
+    monkeypatch.setattr(indice, "_recursos", lambda: (_ColeccionFalsa(), _EmbedderFalso()))
+
+    resultado = indice.recuperar("consulta", plaga="barrenador")
+
+    assert [fragmento["texto"] for fragmento in resultado] == ["fragmento cercano"]
+
+
+def test_recuperacion_respeta_especie(monkeypatch):
+    monkeypatch.setattr(indice, "_recursos", lambda: (_ColeccionFalsa(), _EmbedderFalso()))
+
+    resultado = indice.recuperar(
+        "Diatraea grandiosella", plaga="barrenador", especie="Diatraea grandiosella"
+    )
+
+    assert [fragmento["texto"] for fragmento in resultado] == ["fragmento cercano"]

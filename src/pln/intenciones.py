@@ -14,10 +14,35 @@ def _reglas(texto: str) -> str:
     limpio = normalizar(texto)
     if any(palabra in limpio for palabra in ("hola", "buenos dias", "buenas tardes", "gracias", "adios")):
         return "saludo"
-    if any(palabra in limpio for palabra in ("cuantos", "cuantas", "conteo", "detectaste", "resultado")):
-        return "consulta_resultados"
+    if any(palabra in limpio for palabra in ("monitoreo", "monitorear", "muestreo", "revisar plantas", "vigilar")):
+        return "monitoreo"
+    if any(palabra in limpio for palabra in ("biologico", "parasitoide", "beauveria", "trichogramma", "control natural")):
+        return "control_biologico"
+    if any(palabra in limpio for palabra in ("cultural", "rastrojo", "rotacion", "maleza", "residuo de cosecha")):
+        return "control_cultural"
+    if any(palabra in limpio for palabra in ("insecticida", "plaguicida", "producto quimico", "dosis", "fumigar")):
+        return "control_quimico"
+    if any(palabra in limpio for palabra in ("ciclo de vida", "etapa de vida", "adulto", "pupa")):
+        return "ciclo_vida"
     if any(palabra in limpio for palabra in ("confianza", "donde esta", "ubicacion", "muestra el resultado")):
         return "detalle_deteccion"
+    if any(
+        palabra in limpio
+        for palabra in (
+            "cuantos",
+            "cuantas",
+            "conteo",
+            "detectaste",
+            "que se detecto",
+            "que se observa",
+            "que se ve en la imagen",
+            "que aparece en la foto",
+            "resultado",
+            "imagen",
+            "foto",
+        )
+    ):
+        return "consulta_resultados"
     if any(palabra in limpio for palabra in ("prevengo", "prevenir", "evitar", "prevencion")):
         return "prevencion"
     if any(palabra in limpio for palabra in ("manejo", "control", "tratar")):
@@ -26,8 +51,8 @@ def _reglas(texto: str) -> str:
         return "danos_plaga"
     if any(palabra in limpio for palabra in ("fuente", "referencia", "de donde")):
         return "fuentes"
-    if any(palabra in limpio for palabra in ("que es", "informacion", "describe", "caracteristicas")):
-        return "informacion_plaga"
+    if any(palabra in limpio for palabra in ("que es", "informacion", "describe", "caracteristicas", "identifica")):
+        return "identificacion"
     return "no_reconocida"
 
 
@@ -77,6 +102,9 @@ def clasificar(texto):
     global _MODELO
     if not str(texto).strip():
         return "no_reconocida"
+    regla = _reglas(texto)
+    if regla != "no_reconocida":
+        return regla
     if _MODELO is None and Path(MODELO_INTENCIONES).exists():
         try:
             from joblib import load

@@ -12,8 +12,12 @@ from src.pln.preprocesamiento import normalizar
 _LLM = None
 
 
+def _quitar_urls(texto: str) -> str:
+    return re.sub(r"https?://\S+", "", str(texto)).replace("  ", " ").strip()
+
+
 def _resumen_fragmento(texto: str, limite: int = 420) -> str:
-    limpio = " ".join(str(texto).split())
+    limpio = _quitar_urls(" ".join(str(texto).split()))
     return limpio if len(limpio) <= limite else limpio[:limite].rsplit(" ", 1)[0] + "…"
 
 
@@ -34,9 +38,12 @@ def _generar_con_llm(pregunta: str, contexto: str) -> str | None:
             {
                 "role": "system",
                 "content": (
-                    "Responde en español. Usa únicamente el CONTEXTO suministrado. "
-                    "Si el contexto no responde la pregunta, dilo claramente. "
-                    "No inventes dosis, resultados ni fuentes."
+                    "Responde en español de México, de forma breve y natural. "
+                    "Usa únicamente el CONTEXTO suministrado. Da una respuesta "
+                    "directa y después como máximo cuatro acciones concretas. "
+                    "No inventes dosis, productos, resultados, especies ni fuentes. "
+                    "Si el contexto no responde la pregunta, di que no tienes "
+                    "información suficiente y pide el dato que falta. No muestres URLs."
                 ),
             },
             {"role": "user", "content": f"PREGUNTA:\n{pregunta}\n\nCONTEXTO:\n{contexto}"},
@@ -44,7 +51,7 @@ def _generar_con_llm(pregunta: str, contexto: str) -> str | None:
         temperature=0.1,
         max_tokens=300,
     )
-    return salida["choices"][0]["message"]["content"].strip()
+    return _quitar_urls(salida["choices"][0]["message"]["content"])
 
 
 def _respuesta_social(texto: str) -> str:
@@ -69,8 +76,7 @@ def responder(pregunta, fragmentos, detecciones=None):
         return RespuestaAsistente(formatear_conteos(conteos), intencion=intencion)
     if intencion == "detalle_deteccion" and getattr(detecciones, "detecciones", None):
         detalles = [
-            f"{NOMBRES_CLASES.get(d.clase, d.clase)} con confianza {d.confianza:.2f} "
-            ##f"en la caja ({d.x1:.0f}, {d.y1:.0f})-({d.x2:.0f}, {d.y2:.0f})"
+            f"{NOMBRES_CLASES.get(d.clase, d.clase)} con confianza {d.confianza:.2f}"
             for d in detecciones.detecciones
         ]
         return RespuestaAsistente("Detecciones actuales:\n• " + "\n• ".join(detalles), intencion=intencion)
@@ -78,7 +84,8 @@ def responder(pregunta, fragmentos, detecciones=None):
         if intencion == "detalle_deteccion":
             return RespuestaAsistente("No hay una detección actual para consultar.", intencion=intencion)
         return RespuestaAsistente(
-            "No encontré información suficiente en las fuentes para responder con seguridad.",
+            "No tengo información suficiente en los documentos para responder con seguridad. "
+            "Indica la plaga, el síntoma o la etapa del cultivo.",
             intencion=intencion,
         )
 

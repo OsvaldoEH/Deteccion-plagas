@@ -1,7 +1,20 @@
 """Carga documentos locales con metadatos de trazabilidad."""
 
 from html.parser import HTMLParser
+import json
 from pathlib import Path
+
+
+TEMAS_PERMITIDOS = {
+    "identificacion",
+    "danos",
+    "prevencion",
+    "monitoreo",
+    "control_cultural",
+    "control_biologico",
+    "control_quimico",
+    "ciclo_vida",
+}
 
 
 class _TextoHTML(HTMLParser):
@@ -37,6 +50,37 @@ def _leer_pdf(ruta: Path) -> str:
             documento.close()
 
 
+def _metadata_archivo(ruta: Path) -> dict:
+    """Carga metadata descargada o infiere la plaga desde el nombre local."""
+
+    metadata_path = Path(str(ruta) + ".meta.json")
+    metadata = {}
+    if metadata_path.exists():
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            metadata = {}
+    nombre = ruta.stem.lower()
+    plaga = metadata.get("plaga")
+    if not plaga:
+        if any(termino in nombre for termino in ("cogollero", "spodoptera", "armyworm")):
+            plaga = "gusano_cogollero"
+        elif "barrenador" in nombre or "borer" in nombre:
+            plaga = "barrenador"
+        else:
+            plaga = "general"
+    metadata.setdefault("archivo", str(ruta))
+    metadata.setdefault("titulo", ruta.stem)
+    metadata.setdefault("fuente", "documentos_propios")
+    metadata.setdefault("region", "MX")
+    metadata.setdefault("tipo", "local")
+    metadata.setdefault("tema", "general")
+    if metadata.get("tema") not in TEMAS_PERMITIDOS:
+        metadata["tema"] = "identificacion"
+    metadata["plaga"] = plaga
+    return metadata
+
+
 def cargar(carpeta):
     """Devuelve textos con metadatos."""
 
@@ -45,7 +89,12 @@ def cargar(carpeta):
         return []
     documentos = []
     for ruta in sorted(directorio.rglob("*")):
-        if not ruta.is_file() or ruta.name.startswith(".") or ruta.name.lower() == "readme.md":
+        if (
+            not ruta.is_file()
+            or ruta.name.startswith(".")
+            or ruta.name.lower() == "readme.md"
+            or ruta.name.endswith(".meta.json")
+        ):
             continue
         extension = ruta.suffix.lower()
         if extension in {".txt", ".md"}:
@@ -57,11 +106,7 @@ def cargar(carpeta):
         else:
             continue
         if texto.strip():
-            metadatos = {
-                "archivo": str(ruta),
-                "titulo": ruta.stem,
-                "fuente": "documentos_propios",
-            }
+            metadatos = _metadata_archivo(ruta)
             primera_linea = texto.lstrip().splitlines()[0] if texto.lstrip().splitlines() else ""
             if primera_linea.startswith("URL:"):
                 metadatos["url"] = primera_linea.removeprefix("URL:").strip()

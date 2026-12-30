@@ -6,9 +6,9 @@ def _resultado(clase):
     return ResultadoAnalisis([Deteccion(0, clase, 0.9, 0, 0, 1, 1)])
 
 
-def test_esta_plaga_usa_la_deteccion():
+def test_esta_plaga_pide_desambiguacion():
     r = responder_con_ficha("¿Cómo controlo esta plaga?", "control_manejo", _resultado("fall-armyworm"))
-    assert "cogollero" in r.texto and "barrenador" not in r.texto
+    assert r.texto.startswith("¿De qué plaga")
 
 
 def test_la_plaga_nombrada_tiene_prioridad():

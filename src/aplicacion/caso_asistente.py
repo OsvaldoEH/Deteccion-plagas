@@ -35,6 +35,7 @@ _TERMINOS_AGRICOLAS = (
     "hoja",
     "sintoma",
     "detect",
+    "deteccion",
     "imagen",
     "foto",
     "resultado",
@@ -43,6 +44,16 @@ _TERMINOS_AGRICOLAS = (
     "prevencion",
     "prevenir",
     "dano",
+    "monitoreo",
+    "monitorear",
+    "muestreo",
+    "biologico",
+    "insecticida",
+    "plaguicida",
+    "fumigar",
+    "ciclo de vida",
+    "diatraea",
+    "spodoptera",
 )
 
 
@@ -69,13 +80,26 @@ class CasoAsistente:
         if intencion == "no_reconocida":
             return RespuestaAsistente(_MENSAJE_SIN_INFORMACION, intencion=intencion)
         detecciones = self.estado.resultado
+        if intencion == "control_quimico":
+            return RespuestaAsistente(
+                "Puedo orientarte sobre prevención, monitoreo y control biológico, "
+                "pero no indico dosis de insecticidas. Consulta la etiqueta vigente "
+                "y a un técnico local para elegir un producto autorizado.",
+                intencion=intencion,
+            )
         ficha = responder_con_ficha(pregunta, intencion, detecciones)
         if ficha is not None:
             return ficha
         if intencion in {"consulta_resultados", "detalle_deteccion"}:
             return responder(pregunta, [], detecciones=detecciones)
         try:
-            fragmentos = recuperar(pregunta, k=4)
+            entidad = extraer_entidades(pregunta)
+            fragmentos = recuperar(
+                pregunta,
+                plaga=entidad.get("plaga"),
+                tema=intencion,
+                especie=entidad.get("especie"),
+            )
         except (ImportError, RuntimeError, OSError):
             fragmentos = []
         respuesta = responder(pregunta, fragmentos, detecciones=detecciones)

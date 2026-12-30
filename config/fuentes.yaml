@@ -7,10 +7,48 @@ fuentes:
     dominios:
       - cabi.org
       - plantwise.org
+  fao:
+    dominios:
+      - fao.org
   eppo:
     dominios:
       - gd.eppo.int
       - eppo.int
 
-# Agregar aquí URLs oficiales concretas antes de ejecutar una actualización.
-urls: []
+urls:
+  - url: https://www.gob.mx/senasica/documentos/fichas-tecnicas-de-plagas-del-cultivo-de-maiz
+    fuente: SENASICA
+    fecha: "2021"
+    region: MX
+    plaga: general
+    tema: identificacion
+    tipo: oficial
+  - url: https://www.gob.mx/cms/uploads/attachment/file/633029/Barrenador_del_tallo_del_ma_z.pdf
+    fuente: SENASICA
+    fecha: "2020"
+    region: MX
+    plaga: barrenador
+    especie: Diatraea grandiosella
+    tema: identificacion
+    tipo: oficial
+  - url: https://osiap.senasica.gob.mx/senasica/sites/default/files/maiz_0.pdf
+    fuente: SENASICA
+    fecha: "2014"
+    region: MX
+    plaga: general
+    tema: prevencion
+    tipo: oficial
+  - url: https://www.fao.org/pest-and-pesticide-management/integrated-pest-management/fall-armyworm/en
+    fuente: FAO
+    fecha: "2024"
+    region: internacional
+    plaga: gusano_cogollero
+    tema: control_biologico
+    tipo: institucional
+  - url: https://content.cabi.org/Uploads/Plantwise/Fall%20Armyworm%20Technical%20Brief%20From%20Technical%20Brief%2014Th%20May%202018.pdf
+    fuente: CABI-Plantwise
+    fecha: "2018"
+    region: internacional
+    plaga: gusano_cogollero
+    tema: monitoreo
+    tipo: institucional

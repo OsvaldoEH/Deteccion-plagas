@@ -7,10 +7,16 @@ import yaml
 
 from config.settings import RAIZ
 from src.integracion.esquemas import RespuestaAsistente
-from src.pln.catalogo_plagas import detectar_plaga
+from src.pln.catalogo_plagas import detectar_especie, detectar_plaga
 from src.pln.preprocesamiento import normalizar
 
-INTENCIONES = {"control_manejo", "prevencion", "danos_plaga", "informacion_plaga"}
+INTENCIONES = {
+    "control_manejo",
+    "prevencion",
+    "danos_plaga",
+    "informacion_plaga",
+    "identificacion",
+}
 PREGUNTA_GENERAL = re.compile(r"\b(que|cuales)( son)?( (tipos?|clases?) de)?( las)? plagas\b")
 SOBRE_IMAGEN = ("detect", "imagen", "foto", "aparece", "ves", "hay aqui")
 
@@ -43,10 +49,13 @@ def responder_con_ficha(pregunta, intencion, resultado) -> RespuestaAsistente | 
         return RespuestaAsistente(
             _fichas()["general"]["lista_plagas"].strip(), intencion="informacion_plaga"
         )
-    if intencion not in INTENCIONES:
+    intencion_ficha = "informacion_plaga" if intencion == "identificacion" else intencion
+    if intencion_ficha not in INTENCIONES:
         return None
     nombrada = detectar_plaga(pregunta)
-    plagas = [nombrada] if nombrada else _plagas_detectadas(resultado)
+    if detectar_especie(pregunta):
+        return None
+    plagas = [nombrada] if nombrada else []
     if not plagas:
         return RespuestaAsistente(
             "¿De qué plaga quieres saber: gusano cogollero o barrenador del tallo?",
@@ -58,6 +67,6 @@ def responder_con_ficha(pregunta, intencion, resultado) -> RespuestaAsistente | 
         ficha = fichas.get(plaga)
         if ficha is None:
             return None
-        partes.append(f"Para el {ficha['nombre']}:\n{ficha[intencion].strip()}")
+        partes.append(f"Para el {ficha['nombre']}:\n{ficha[intencion_ficha].strip()}")
         fuentes.append({"titulo": ficha["fuente"]})
     return RespuestaAsistente("\n\n".join(partes), fuentes=fuentes, intencion=intencion)
