@@ -13,6 +13,7 @@ dataset/images/
 dataset/labels/
 data/modelos/e5-small/
 data/modelos/whisper-base/
+data/modelos/whisper-small/
 *.pt
 !models/yolo/best.pt
 *.onnx
