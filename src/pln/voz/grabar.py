@@ -63,7 +63,7 @@ def _nueva_ruta():
 def grabar_frase(
     detener: Event,
     maximo_segundos: int = 30,
-    silencio_final: float = 0.9,
+    silencio_final: float = 1.5 
 ) -> Path | None:
     """Captura una frase y termina cuando detecta silencio después de hablar."""
 
@@ -74,7 +74,7 @@ def grabar_frase(
     estado = {"inicio_habla": None, "ultimo_sonido": None}
     niveles_ruido = []
     bloques_sonido = 0
-    umbral_sonido = None
+    umbral_sonido = 0.03
     import numpy as np
 
     def recibir(indata, _frames, _tiempo, _estado):

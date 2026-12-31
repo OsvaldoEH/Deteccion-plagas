@@ -22,6 +22,8 @@ def cargar_modelo() -> Any:
                 from faster_whisper import WhisperModel
             except ImportError as exc:
                 raise ImportError("Instala faster-whisper para transcribir audio.") from exc
+            #local = DATA / "modelos" / "whisper-small"
+            #modelo_voz = str(local) if local.is_dir() else "small"
             local = DATA / "modelos" / "whisper-base"
             modelo_voz = str(local) if local.is_dir() else "base"
             _MODELO = WhisperModel(modelo_voz, device="cpu", compute_type="int8")
